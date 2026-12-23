@@ -41,7 +41,9 @@ keeps running at its own 60 Hz (series rule: never change the logic rate).
 ## Using it
 
 Setting `fps`: `auto` (default: blend only when the window's display refreshes above 60 Hz),
-`120` (always; on a 60 Hz panel this halves the game's speed), `60` (off). Engine flags:
+`120` (always), `60` (off). Below 119.5 Hz two pictures per game frame do not fit the display, so
+they are presented without vsync (mailbox, else immediate); if the surface only has vsync, blending
+turns itself off (`Live::fit_interpolation`). Engine flags:
 `--interpolate`, `--interpolate-auto`. The end-of-run report prints an `interpolation:` line
 (blended frames, cuts, paired vertices, strips not blended, cost). `DREAM_SHOT_INTERP=1` makes
 every screenshot also write the blended frame before it (`screenshot-NNN-interp.ppm`).

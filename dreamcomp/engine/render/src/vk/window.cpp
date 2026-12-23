@@ -309,7 +309,7 @@ bool Window::create_vulkan_swapchain(std::uint32_t& count) {
                  static_cast<unsigned>(sci.preTransform));
 #endif
     sci.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-    sci.presentMode = choose_present_mode();
+    sci.presentMode = present_mode_ = choose_present_mode();
     sci.clipped = VK_TRUE;
     if (vkCreateSwapchainKHR(ctx_.device(), &sci, nullptr, &swapchain_) != VK_SUCCESS) {
         error_ = "vkCreateSwapchainKHR failed";
@@ -821,15 +821,6 @@ bool Window::poll() {
     }
     }
     return running_;
-}
-
-float Window::desktop_refresh_rate() noexcept {
-    if (!SDL_InitSubSystem(SDL_INIT_VIDEO))
-        return 0.0f;
-    const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
-    const float hz = mode ? mode->refresh_rate : 0.0f;
-    SDL_QuitSubSystem(SDL_INIT_VIDEO);
-    return hz;
 }
 
 float Window::refresh_rate() const noexcept {

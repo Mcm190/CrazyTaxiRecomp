@@ -1,6 +1,6 @@
 # Status
 
-Version 1.0.0. Every game run below was in a window, with the real disc.
+Version 1.0.1. Every game run below was in a window, with the real disc.
 
 | What | Checked |
 |---|---|
@@ -11,4 +11,6 @@ Version 1.0.0. Every game run below was in a window, with the real disc.
 | Memory card | a cleared Crazy Box stage is still there after a restart |
 | Achievements | licences by setting the money (Arcade C and all four at once, Original C and B), Crazy Box by clearing 1-1 with a lowered target and the rule pointed at that stage |
 
-Not checked: RecompLauncher itself, a real Windows PC with the real game, most Crazy Box stages, a display faster than 60 Hz.
+Refresh rates of 60, 75, 100, 120 and 144 Hz: full speed in a headless compositor (gamescope).
+
+Not checked: RecompLauncher itself, a real Windows PC with the real game, most Crazy Box stages, a real display faster than 60 Hz.

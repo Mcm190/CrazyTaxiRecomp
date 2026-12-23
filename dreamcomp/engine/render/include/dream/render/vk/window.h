@@ -71,6 +71,12 @@ public:
     // Call before create(). A mode the surface does not offer falls back to FIFO rather than
     // failing: a benchmark flag should not be able to stop the window opening.
     void set_present_mode(PresentMode m) noexcept { wanted_present_ = m; }
+    // Presenting holds the caller to the display's refresh rate (dreamcomp): the mode the
+    // swapchain really got, which is FIFO when the surface does not offer the one asked for.
+    bool waits_for_display() const noexcept {
+        return dxgi_ ? wanted_present_ == PresentMode::Fifo && dxgi_->paces_itself()
+                     : swapchain_ && present_mode_ == VK_PRESENT_MODE_FIFO_KHR;
+    }
     // Where frames go (dreamcomp). Vulkan (Auto, the default): the Vulkan swapchain. Dxgi: on
     // Windows, a DXGI flip-model swapchain (dxgi_present.h) -- about a refresh less latency where
     // the machine finishes every frame in time, falling back to Vulkan when it cannot initialise.
@@ -105,8 +111,6 @@ public:
     bool fullscreen() const noexcept { return fullscreen_; }
     // Refresh rate of the display the window is on, in Hz; 0 when unknown (dreamcomp).
     float refresh_rate() const noexcept;
-    // The main display's rate before a window exists, 0 when unknown (dreamcomp).
-    static float desktop_refresh_rate() noexcept;
     // The display's vblank grid (dreamcomp): the time of a recent vblank and the refresh period,
     // on std::chrono::steady_clock. Windows: from the compositor (DWM). False where the platform
     // does not say, and then nothing can be phase-locked to the display.
@@ -290,6 +294,7 @@ private:
     bool game_input_blocked_ = false;
     bool pointer_input_ = false, pointer_release_ = false;
     PresentMode wanted_present_ = PresentMode::Fifo;
+    VkPresentModeKHR present_mode_ = VK_PRESENT_MODE_FIFO_KHR;  // the swapchain's
     PresentPath wanted_path_ = PresentPath::Auto;
     std::unique_ptr<DxgiPresenter> dxgi_;  // set when presenting through DXGI (dreamcomp)
     Binding capture_{};

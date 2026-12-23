@@ -459,6 +459,31 @@ struct Live {
                     static_cast<double>(render_aspect_));
     }
 
+    // Interpolation shows two pictures per game frame, 119.88 a second. With vsync on a slower
+    // display (75, 100 Hz) the second one waits for it, which slows the whole game down (0.83x at
+    // 100 Hz) and starves the sound, so there the pictures are presented without waiting. Where
+    // the surface cannot do that, full speed matters more than the blended frames. Checked again
+    // while playing (present()): the window can move to another display, and Wayland may not say
+    // which one it is on until it has been shown.
+    void fit_interpolation() {
+        if (!interpolate || !window.waits_for_display())
+            return;
+        // 119.5: within the 0.5 % the audio sink's rate control absorbs.
+        const float hz = window.refresh_rate();
+        if (hz <= 0.0f || hz >= 119.5f)
+            return;
+        window.set_present_mode(dream::render::vk::Window::PresentMode::Mailbox);
+        window.recreate_swapchain();
+        if (window.waits_for_display()) {
+            interpolate = interp_ready = false;
+            std::printf("interpolation: off, a %.0f Hz display cannot show two pictures per game "
+                        "frame and this one always waits for vsync\n", static_cast<double>(hz));
+        } else {
+            std::printf("interpolation: %.0f Hz display, presenting without waiting for it\n",
+                        static_cast<double>(hz));
+        }
+    }
+
     bool start(unsigned scale, bool validation, const std::string& title,
                float render_aspect = 0.0f, bool fullscreen = false) {
         scale_ = scale;
@@ -481,6 +506,7 @@ struct Live {
             std::printf("interpolation: display %.0f Hz, %s\n", static_cast<double>(hz),
                         interpolate ? "on" : "off (60 Hz or unknown)");
         }
+        fit_interpolation();
         // Inserted frames are sampled directly by the presenter, just like native
         // frames. Leave the image shader-readable rather than in transfer layout.
         interp_off.readback = false;
@@ -811,6 +837,8 @@ struct Live {
         if (!window_open)
             return false;
         retarget();
+        if (frame % 60 == 0)
+            fit_interpolation();
         update_counter(guest_cycles);
         pump_menu();
 
@@ -2796,16 +2824,6 @@ int main(int argc, char** argv) {
         }
         live->show_fps = start_with_fps;
         live->shot_presented = shot_presented;
-        // 120 fps asked for on a slower display (dreamcomp): with vsync the second picture of each game
-        // frame would wait for the display and halve the game's speed.
-        if (interpolate_frames && present_mode == dream::render::vk::Window::PresentMode::Fifo) {
-            const float hz = dream::render::vk::Window::desktop_refresh_rate();
-            if (hz > 0.0f && hz < 100.0f) {
-                present_mode = dream::render::vk::Window::PresentMode::Mailbox;
-                std::printf("interpolation: %.0f Hz display, presenting without waiting for it\n",
-                            static_cast<double>(hz));
-            }
-        }
         live->window.set_present_mode(present_mode);
         live->window.set_present_path(present_path);
         live->screenshot_at = screenshot_at;
@@ -3608,11 +3626,12 @@ int main(int argc, char** argv) {
     if (sink.is_open()) {
         sink.flush();
         std::printf("audio: %llu samples played in %llu blocks, %llu dropped, %llu underruns, "
-                    "%u still queued, playback ratio %.4f\n",
+                    "%llu blocks sent to a nearly empty queue, %u still queued, playback ratio %.4f\n",
                     static_cast<unsigned long long>(sink.pushed),
                     static_cast<unsigned long long>(sink.blocks),
                     static_cast<unsigned long long>(sink.dropped),
-                    static_cast<unsigned long long>(sink.underruns), sink.queued_samples(),
+                    static_cast<unsigned long long>(sink.underruns),
+                    static_cast<unsigned long long>(sink.near_empty), sink.queued_samples(),
                     static_cast<double>(sink.ratio));
     }
 #endif

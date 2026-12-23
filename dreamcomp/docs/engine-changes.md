@@ -182,3 +182,14 @@ copies them into its own swapchain. `d3d12.dll` is loaded when asked for. Withou
 even where `VK_KHR_win32_keyed_mutex` (needed by the D3D11 path only) is missing.
 The D3D11 path (`--present-path dxgi`) refuses to start under Wine, where its keyed mutex is never released
 and the game froze; the Vulkan swapchain is used.
+
+## Interpolation on 61-119 Hz displays (Crazy Taxi, 2026-12-23)
+
+`engine/runtime/boot/boot_main.cpp`, `engine/render/src/vk/window.cpp`,
+`engine/render/include/dream/render/vk/window.h`: `Live::fit_interpolation` presents without vsync whenever
+interpolation is on and the window's display is below 119.5 Hz, for `--interpolate-auto` too, and turns
+interpolation off if the surface offers only vsync (`Window::waits_for_display`). It looks at the window's own
+display, at start and once a second, and replaces the `--interpolate`-only check of the main display against
+100 Hz (`desktop_refresh_rate`, removed). Before, a player's 100 Hz display ran the game at 0.83x with the sound
+breaking up. The `audio:` report line also prints `near_empty`: the underrun count stayed at 0 throughout that
+run, because SDL's resampler holds back a few samples.

@@ -1,8 +1,15 @@
-The first release of Crazy Taxi (Dreamcast) as a native Windows and Linux program. No game code or data is included.
+Crazy Taxi (Dreamcast) as a native Windows and Linux program. No game code or data is included.
+
+**New in 1.0.1**
+
+- **Fixed: scratchy sound and a slow game on displays between 60 and 120 Hz (75, 90, 100 Hz...).** The blended in-between frames made the game wait for the display twice per frame, so it ran at about 83 % speed on a 100 Hz display and 62 % on a 75 Hz one, and the sound kept running dry. 60, 120 and 144 Hz displays were not affected.
+- The log now also counts how often the sound was about to run out, to make reports like this one easier to trace.
+
+Updating from 1.0.0: your settings and saves are kept. The launcher builds the game from your disc once more.
 
 **You need your own dump of exactly this disc: Crazy Taxi (USA) for Dreamcast, MK-51035, V1.004**, as `.cue`, `.gdi`, `.chd` or `.cdi`. Other regions and versions do not work; the launcher checks and tells you.
 
-- **Windows:** unzip `CrazyTaxiRecomp-1.0.0-windows-x64.zip` and run `CrazyTaxiRecomp.exe`.
+- **Windows:** unzip `CrazyTaxiRecomp-1.0.1-windows-x64.zip` and run `CrazyTaxiRecomp.exe`.
 - **Linux:** `chmod +x` the AppImage and run it.
 
 Choose your disc image in the launcher. It builds the game from it once: about 40 seconds on a 16-thread PC, longer on slower ones. It needs 1.5 GB of free space and a graphics card with Vulkan.
