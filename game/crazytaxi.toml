@@ -1,0 +1,61 @@
+# Crazy Taxi (USA), MK-51035 V1.004 -- dreamcomp game config.
+# Format: dreamcomp/engine/docs/game-config.md. Measured on the owner's disc; never commit disc data.
+# Relocations and seeds come from the engine's own study of this game (dreamcomp/engine/games/crazytaxi).
+
+[game]
+id = "crazytaxi"
+title = "Crazy Taxi"
+region = "U"
+product = "MK-51035"
+
+[disc]
+sha1_1st_read = "8b5bd2a2380799e4e1de46cf801c352fd90c2f3e"
+gdrom = true
+
+[binary]
+path = "extracted/fs/1ST_READ.BIN"   # written by dc.py setup, git-ignored
+load_address = 0x8C010000
+link_address = 0x0C010000
+entry = 0x8C010000
+
+[functions]
+pointers = true
+sweep = true
+# 0x0C020000: the nop-padded main entry. 0x0C081476: a function only reached through a register.
+# 0x0C161xxx: re-entered by non-local returns on the memory card path.
+extra = [0x0C020000, 0x0C081476, 0x0C161046, 0x0C161050, 0x0C161118, 0x0C16112A]
+
+# The Katana startup stub, copied to 0x8C004000 by the loader and entered at +0 and +0x70.
+[[relocations]]
+source = 0x0C010100
+size = 0x3F00
+dest = 0x8C004000
+entries = [0x8C004000, 0x8C004070]
+
+# The interrupt entry at VBR+0x600 and the RTE stub after it: first the startup stub's pair, then Katana's.
+[[relocations]]
+source = 0x0C010D40
+size = 0x20
+dest = 0x8C00FA00
+entries = [0x8C00FA00]
+no_fold = true
+overlay = true
+[[relocations]]
+source = 0x0C010D20
+size = 0x10
+dest = 0x8C00FA20
+entries = [0x8C00FA20]
+no_fold = true
+overlay = true
+[[relocations]]
+source = 0x0C16BBB8
+size = 0x58
+dest = 0x8C00FA00
+entries = [0x8C00FA00, 0x8C00FA20]
+no_fold = true
+overlay = true
+[[relocations]]
+source = 0x0C16BC14
+size = 0x34
+dest = 0x8C00F400
+entries = [0x8C00F400]

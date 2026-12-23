@@ -1,0 +1,15 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Crazy Taxi",
+  "wikidata": "Q2454348",
+  "system": "Dreamcast",
+  "type": "recomp",
+  "project": "Crazy Taxi Recompiled",
+  "status": "in-progress",
+  "original": { "region": "USA", "revision": "1.004", "serial": "MK-51035" },
+  "targets": ["Windows", "Linux"],
+  "toolchain": "Dreamcomp",
+  "approach": "Static recompilation of the SH-4 code to C++, Vulkan renderer; game code is built on the player's PC on first run",
+  "maintainers": [{ "name": "Mcm190", "link": "https://github.com/Mcm190" }],
+  "launchers": [{ "path": "recomplauncher.json" }]
+}
