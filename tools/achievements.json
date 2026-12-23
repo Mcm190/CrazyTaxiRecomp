@@ -1,0 +1,106 @@
+{
+ "format": 1,
+ "game": "crazytaxi",
+ "source": "memory",
+ "console": "dc",
+ "versions": ">=1.0.0",
+ "rich_presence": "Display:\n?0xX1ebf58=9?Looking at the results\n?0xX1ec4b4>0_0xX1ebf2c=0?Driving in Arcade mode\n?0xX1ec4b4>0_0xX1ebf2c=1?Driving in Original mode\n?0xX1ebf2c=2?Playing Crazy Box\nIn the menus\n",
+ "achievements": [
+  {
+   "id": 1,
+   "title": "Arcade C-license",
+   "description": "Get a C class license in Arcade mode.",
+   "points": 5,
+   "icon": "flag:green",
+   "trigger": "0xX1ebf2c=0_0xX1ebf58=9_d0xX2a6c1c<0xX2a6cb8_0xX2a6c1c>=0xX2a6cb8S0xX2a6ce8<=3S0xX2a6ce8>=99"
+  },
+  {
+   "id": 2,
+   "title": "Arcade B-license",
+   "description": "Get a B class license in Arcade mode.",
+   "points": 10,
+   "icon": "medal:red",
+   "trigger": "0xX1ebf2c=0_0xX1ebf58=9_d0xX2a6c1c<0xX2a6cb8_0xX2a6c1c>=0xX2a6cb8S0xX2a6ce8<=2S0xX2a6ce8>=99"
+  },
+  {
+   "id": 3,
+   "title": "Arcade A-license",
+   "description": "Get a A class license in Arcade mode.",
+   "points": 15,
+   "icon": "medal:gold",
+   "trigger": "0xX1ebf2c=0_0xX1ebf58=9_d0xX2a6c1c<0xX2a6cb8_0xX2a6c1c>=0xX2a6cb8S0xX2a6ce8<=1S0xX2a6ce8>=99"
+  },
+  {
+   "id": 4,
+   "title": "Arcade S-license",
+   "description": "Get a S class license in Arcade mode.",
+   "points": 20,
+   "icon": "trophy:blue",
+   "trigger": "0xX1ebf2c=0_0xX1ebf58=9_d0xX2a6c1c<0xX2a6cb8_0xX2a6c1c>=0xX2a6cb8S0xX2a6ce8<=0S0xX2a6ce8>=99"
+  },
+  {
+   "id": 5,
+   "title": "Original C-license",
+   "description": "Get a C class license in Original mode.",
+   "points": 5,
+   "icon": "flag:green",
+   "trigger": "0xX1ebf2c=1_0xX1ebf58=9_d0xX2a6c1c<0xX2a6cb8_0xX2a6c1c>=0xX2a6cb8S0xX2a6ce8<=3S0xX2a6ce8>=99"
+  },
+  {
+   "id": 6,
+   "title": "Original B-license",
+   "description": "Get a B class license in Original mode.",
+   "points": 10,
+   "icon": "medal:red",
+   "trigger": "0xX1ebf2c=1_0xX1ebf58=9_d0xX2a6c1c<0xX2a6cb8_0xX2a6c1c>=0xX2a6cb8S0xX2a6ce8<=2S0xX2a6ce8>=99"
+  },
+  {
+   "id": 7,
+   "title": "Original A-license",
+   "description": "Get a A class license in Original mode.",
+   "points": 15,
+   "icon": "medal:gold",
+   "trigger": "0xX1ebf2c=1_0xX1ebf58=9_d0xX2a6c1c<0xX2a6cb8_0xX2a6c1c>=0xX2a6cb8S0xX2a6ce8<=1S0xX2a6ce8>=99"
+  },
+  {
+   "id": 8,
+   "title": "Original S-license",
+   "description": "Get a S class license in Original mode.",
+   "points": 20,
+   "icon": "trophy:blue",
+   "trigger": "0xX1ebf2c=1_0xX1ebf58=9_d0xX2a6c1c<0xX2a6cb8_0xX2a6c1c>=0xX2a6cb8S0xX2a6ce8<=0S0xX2a6ce8>=99"
+  },
+  {
+   "id": 9,
+   "title": "Skillful Driver",
+   "description": "Clear 1-1 through 1-S of Crazy Box.",
+   "points": 10,
+   "icon": "rocket:blue",
+   "trigger": "0xX1ebf2c=2_0xX1ebf34=3_d0xX2a6e2c=0_0xX2a6e2c=1"
+  },
+  {
+   "id": 10,
+   "title": "Superb Driver",
+   "description": "Clear 2-1 through 2-S of Crazy Box.",
+   "points": 20,
+   "icon": "flame:red",
+   "trigger": "0xX1ebf2c=2_0xX1ebf34=7_d0xX2a6e2c=0_0xX2a6e2c=1"
+  },
+  {
+   "id": 11,
+   "title": "Amazing Driver",
+   "description": "Clear 3-1 through 3-S of Crazy Box.",
+   "points": 30,
+   "icon": "mountain:gold",
+   "trigger": "0xX1ebf2c=2_0xX1ebf34=11_d0xX2a6e2c=0_0xX2a6e2c=1"
+  },
+  {
+   "id": 12,
+   "title": "Crazy Driver",
+   "description": "Clear S-1 through S-S of Crazy Box.",
+   "points": 40,
+   "icon": "crown:gold",
+   "trigger": "0xX1ebf2c=2_0xX1ebf34=15_d0xX2a6e2c=0_0xX2a6e2c=1"
+  }
+ ]
+}
