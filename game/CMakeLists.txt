@@ -8,6 +8,7 @@ endif()
 dreamcomp_add_port(crazytaxi
   TITLE "Crazy Taxi"
   OUTPUT_NAME CrazyTaxiRecomp
+  LAUNCHER_DIR ${PROJECT_SOURCE_DIR}/launcher
   ICON ${PROJECT_SOURCE_DIR}/res/icon_256.png
   ICON_ICO ${PROJECT_SOURCE_DIR}/res/icon.ico
   SOURCES ${_sources})

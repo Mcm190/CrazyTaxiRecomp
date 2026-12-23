@@ -41,10 +41,13 @@ cmake --build build-win
 
 Facts about the game itself are in [docs/GAME-INTERNALS.md](docs/GAME-INTERNALS.md).
 
-## Credits and licence
+## Credits
 
-Built on [dreamcomp](https://github.com/danielgomesvieira2000/dreamcomp) and dream-recomp by phobos665, which includes parts of [Flycast](https://github.com/flyinghead/flycast). Licensed under the GPL, version 2 ([LICENSE](LICENSE)). Third-party parts are listed in [dreamcomp/THIRD_PARTY_NOTICES.md](dreamcomp/THIRD_PARTY_NOTICES.md).
+- **Sega** (Hitmaker / AM3): the original game.
+- [dreamcomp](https://github.com/danielgomesvieira2000/dreamcomp) by danielgomesvieira2000: the porting framework, launcher and options menu.
+- dream-recomp by phobos665: the SH-4 translator, console hardware and Vulkan renderer dreamcomp is built on.
+- [Flycast](https://github.com/flyinghead/flycast): parts of the hardware emulation, and the widescreen address for this game.
+- [Recomp Achievements](lib/recomp_achievements), with [rcheevos](https://github.com/RetroAchievements/rcheevos) and cJSON.
+- SDL 3, RmlUi, FreeType, zig, zstd, libchdr, LZMA SDK, miniz and toml++. Licences: [licenses/](licenses) and [dreamcomp/THIRD_PARTY_NOTICES.md](dreamcomp/THIRD_PARTY_NOTICES.md).
 
-Crazy Taxi is a trademark and copyright of Sega. This is an unofficial fan project, not affiliated with or endorsed by Sega.
-
-Achievements use [Recomp Achievements](lib/recomp_achievements) with rcheevos and cJSON. The licences of everything in the packages are in [licenses/](licenses).
+Licensed under the GPL, version 2 ([LICENSE](LICENSE)). Crazy Taxi is a trademark and copyright of Sega. This is an unofficial fan project, not affiliated with or endorsed by Sega.
