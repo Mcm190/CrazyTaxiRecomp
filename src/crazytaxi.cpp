@@ -30,6 +30,7 @@ namespace fs = std::filesystem;
 namespace {
 
 constexpr const char* kId = "crazytaxi";
+constexpr const char* kDisc = "Crazy Taxi (USA) for Dreamcast, MK-51035, V1.004";
 
 std::string take_value(std::vector<std::string>& args, const std::string& flag) {
     for (std::size_t i = 1; i < args.size(); ++i) {
@@ -124,7 +125,7 @@ void load_game_code(std::vector<std::string>&) {
         wrong_input("That disc image can't be read. Use a .cue (with its .bin files), .gdi, .chd or .cdi.");
     if (!dream::gdrom::read_root_file(*image, "", boot, &name) ||
         !cfg.accepts_boot_sha1(dream::sha1_hex(boot.data(), boot.size())))
-        wrong_input("That's a different game or release. This needs Crazy Taxi (USA), MK-51035.");
+        wrong_input(std::string("That's a different game or release. This needs ") + kDisc + ".");
     auto& settings = dreamcomp::settings();
     settings.set("disc", disc);
     settings.save();
@@ -186,6 +187,7 @@ const dreamcomp::PortInfo kInfo = [] {
     dreamcomp::PortInfo p;
     p.id = kId;
     p.title = "Crazy Taxi";
+    p.disc_name = kDisc;
     p.early_args = early_args;
     p.players = 1;
     p.draw_distance = true;

@@ -248,7 +248,7 @@ std::string Builder::build_steps(const fs::path& disc_path, BuildProgress& p) co
         if (!dream::gdrom::read_root_file(*disc, "", boot, &name)) return "The disc image has no game program on it.";
     }
     if (!cfg.accepts_boot_sha1(dream::sha1_hex(boot.data(), boot.size())))
-        return "That is a different game or release. This needs Crazy Taxi (USA), MK-51035.";
+        return "That is a different game or release. This needs Crazy Taxi (USA) for Dreamcast, MK-51035, V1.004.";
     fs::create_directories(gen / "extracted" / "fs", ec);
     if (!write_file(gen / "extracted" / "fs" / "1ST_READ.BIN", boot.data(), boot.size()))
         return "Cannot write to " + u8(gen) + ".";

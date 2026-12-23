@@ -6,8 +6,8 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your Crazy Taxi (USA) disc image (.cue, .gdi, .chd or .cdi)",
-      "help": "Needs the Dreamcast USA release, MK-51035. Pick the .cue or .gdi file itself and keep its track files beside it.",
+      "label": "Your Crazy Taxi (USA) Dreamcast disc image (.cue, .gdi, .chd or .cdi)",
+      "help": "Needs exactly the Dreamcast USA release: MK-51035, V1.004. European, Japanese and other versions do not work. Pick the .cue or .gdi file itself and keep its track files beside it.",
       "formats": [
         { "type": "file", "extensions": ["cue", "gdi", "chd", "cdi"] }
       ]
@@ -38,7 +38,7 @@
   },
   "exit_codes": {
     "2": "That disc image can't be read. Use a .cue (with its .bin files), .gdi, .chd or .cdi.",
-    "3": "That's a different game or release. This needs Crazy Taxi (USA), MK-51035.",
+    "3": "That's a different game or release. This needs Crazy Taxi (USA) for Dreamcast, MK-51035, V1.004.",
     "4": "Building the game was cancelled.",
     "5": "The game code couldn't be built or loaded. setup.log in the game's data folder says why."
   },
@@ -64,7 +64,11 @@
         { "label": "4x (1920p)", "set": { "scale": "4" } },
         { "label": "5x (2400p)", "set": { "scale": "5" } },
         { "label": "6x (2880p)", "set": { "scale": "6" } },
-        { "label": "8x (3840p)", "set": { "scale": "8" } }
+        { "label": "7x (3360p)", "set": { "scale": "7" } },
+        { "label": "8x (3840p)", "set": { "scale": "8" } },
+        { "label": "9x (4320p, 8K)", "set": { "scale": "9" } },
+        { "label": "10x (4800p)", "set": { "scale": "10" } },
+        { "label": "12x (5760p)", "set": { "scale": "12" } }
       ],
       "defaults": { "scale": "2" }
     },
@@ -99,6 +103,26 @@
         { "label": "60 (original)", "set": { "fps": "60" } }
       ],
       "defaults": { "fps": "auto" }
+    },
+    {
+      "id": "draw_distance",
+      "label": "Draw distance",
+      "help": "How far away the city is drawn. Traffic and people appear where they always did.",
+      "choices": [
+        { "label": "Original", "set": { "draw_distance": "1" } },
+        { "label": "2x", "set": { "draw_distance": "2" } },
+        { "label": "3x", "set": { "draw_distance": "3" } }
+      ],
+      "defaults": { "draw_distance": "1" }
+    },
+    {
+      "id": "show_fps",
+      "label": "FPS counter",
+      "choices": [
+        { "label": "Off", "set": { "show_fps": "false" } },
+        { "label": "On", "set": { "show_fps": "true" } }
+      ],
+      "defaults": { "show_fps": "false" }
     },
     {
       "id": "frame_timing",

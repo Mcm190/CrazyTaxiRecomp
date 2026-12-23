@@ -41,6 +41,9 @@ struct PortInfo {
     const char* controller_help = nullptr;  // optional description of this port's modes
     bool modern_facing = false;  // offer alternative Modern fire and aim directions
     bool controller_camera = false;  // expose Classic / Modern controller modes
+    // The exact disc this port needs, in words ("Game (USA), T-0000N, V1.000"): shown under the title,
+    // where the launcher asks for a disc, and when the wrong one is chosen.
+    const char* disc_name = nullptr;
     // Additional revisions selectable in the launcher, routed before the runtime boots.
     struct DiscVariant { const char* boot_sha1; const char* label; };
     std::vector<DiscVariant> launcher_disc_variants;

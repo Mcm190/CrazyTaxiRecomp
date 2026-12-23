@@ -472,7 +472,9 @@ void MenuUi::disc_picked(const std::string& path) {
     if (c.status == DiscStatus::WrongRevision) {
         modal_ = {"Wrong release or revision",
                   file + " is a different release or revision of " + title() +
-                      ". Its boot executable does not match a version supported by this port.",
+                      (cfg_.port && cfg_.port->disc_name
+                           ? ". This needs " + std::string(cfg_.port->disc_name) + "."
+                           : std::string(". Its boot executable does not match a version supported by this port.")),
                   "disc&#160;&#160;" + esc(c.found_sha1) + "<br/>expected&#160;&#160;" +
                       esc(c.expected_sha1)};
     } else {
@@ -633,6 +635,7 @@ std::string MenuUi::page_launcher() const {
         if (!game_.region.empty())
             sub += (sub.empty() ? "" : kDot) + game_.region;
     }
+    if (cfg_.port && cfg_.port->disc_name) sub = std::string("Needs ") + cfg_.port->disc_name;
     if (cfg_.port && disc_playable(disc_))
         for (const auto& variant : cfg_.port->launcher_disc_variants)
             if (disc_.found_sha1 == variant.boot_sha1 && variant.label) sub = variant.label;
@@ -662,7 +665,10 @@ std::string MenuUi::page_launcher() const {
         cls = "ok";
         text = std::string(kCheck) + "  " + file + "  \xE2\x80\x94  verified";
     } else if (disc_.status == DiscStatus::None) {
-        text = "Load Game: choose an image of your own disc (.cue, .gdi, .chd or .cdi)";
+        text = cfg_.port && cfg_.port->disc_name
+                   ? "Load Game: choose an image (.cue, .gdi, .chd or .cdi) of your own disc. It has to be " +
+                         std::string(cfg_.port->disc_name) + "."
+                   : std::string("Load Game: choose an image of your own disc (.cue, .gdi, .chd or .cdi)");
     } else {
         cls = "bad";
         text = std::string(kCross) + "  " + file + "  \xE2\x80\x94  " +
