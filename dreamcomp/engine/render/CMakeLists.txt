@@ -94,6 +94,7 @@ add_library(dream_render_vk STATIC
   src/vk/offscreen.cpp
   src/vk/present.cpp
   src/vk/dxgi_present.cpp
+  src/vk/d3d12_present.cpp
 )
 add_dependencies(dream_render_vk dream_render_shaders)
 target_include_directories(dream_render_vk PUBLIC include PRIVATE ${_spv_dir})

@@ -48,6 +48,14 @@ add_custom_target(crazytaxi_builder ALL
   DEPENDS dream-translate
   VERBATIM)
 add_dependencies(crazytaxi_boot crazytaxi_builder)
+if(WIN32)
+  # What the Windows program compiles and links with; the zig that cross-compiles this build is the same version.
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/builder/winlib/link.args
+    COMMAND python3 ${PROJECT_SOURCE_DIR}/tools/make_winlibs.py ${PROJECT_SOURCE_DIR}/build/zig/zig ${CMAKE_CURRENT_BINARY_DIR}/builder/winlib
+    DEPENDS ${PROJECT_SOURCE_DIR}/tools/make_winlibs.py VERBATIM)
+  add_custom_target(crazytaxi_winlib DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/builder/winlib/link.args)
+  add_dependencies(crazytaxi_builder crazytaxi_winlib)
+endif()
 if(CT_ZIG_DIR)
   # A link in the build tree; tools/package.sh copies it for real.
   add_custom_command(TARGET crazytaxi_builder POST_BUILD

@@ -293,7 +293,7 @@ public:
             if (eq != std::string::npos &&
                 (key == "texture_pack" || key == "dump_textures" || key == "aspect" ||
                  key == "fullscreen" || key == "scale" || key == "rumble" || key == "mods" || key == "volume" || key == "clip" ||
-                 key == "fps" || key == "show_fps" || key == "draw_distance" || key == "frame_timing" || key == "frame_optimizations" || key == "latency"))
+                 key == "fps" || key == "show_fps" || key == "draw_distance" || key == "frame_timing" || key == "frame_optimizations" || key == "latency" || key == "present_with"))
                 g_settings.set(key, kv.substr(eq + 1));
         }
         // The aspect flags decide the render target's shape, which the engine needs before it
@@ -342,6 +342,11 @@ public:
             args.push_back("--sync-display");
         // Latency (docs/PACING.md): "low" presents through DXGI on Windows (about 13 ms less where
         // every frame is finished in time); "standard" (default) through the Vulkan swapchain.
+        // Direct3D 12 comes first where both are set.
+        if (g_settings.get("present_with", "vulkan") == "d3d12" && !has_flag(args, "--present-path")) {
+            args.push_back("--present-path");
+            args.push_back("d3d12");
+        }
         if (g_settings.get("latency", "standard") == "low" && !has_flag(args, "--present-path")) {
             args.push_back("--present-path");
             args.push_back("dxgi");

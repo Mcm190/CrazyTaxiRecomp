@@ -24,6 +24,7 @@ struct DeviceCapabilities {
     // VK_KHR_external_memory_win32 + VK_KHR_win32_keyed_mutex enabled: images can be shared with
     // D3D11 (dreamcomp, DxgiPresenter).
     bool win32_interop = false;
+    bool win32_memory = false;  // the first of the two, enough for D3D12
     std::uint32_t max_texture_size = 0;
     std::string device_name;
 };

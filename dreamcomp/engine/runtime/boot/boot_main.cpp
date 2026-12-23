@@ -1917,7 +1917,8 @@ void usage(const char* argv0, std::FILE* out) {
         "  --sync-display         pace at the display's rate when it is within 0.5%% of the\n"
         "                         game's (60 Hz for a 59.94 Hz game: +0.1%% speed, no repeats)\n"
         "  --fps                  start with the on-screen frame-rate counter showing\n"
-        "  --present-path P       vulkan (default) or dxgi (Windows: flip model, lower latency)\n"
+        "  --present-path P       vulkan (default), or on Windows d3d12 (a Direct3D 12 swapchain)\n"
+        "                         or dxgi (flip model through D3D11, lower latency)\n"
         "  --present-mode M       vsync (default), mailbox or immediate. The default paces the\n"
         "                         whole run to the panel, so --unthrottled with a window measures\n"
         "                         the refresh rate rather than the emulator.\n"
@@ -2077,6 +2078,8 @@ int main(int argc, char** argv) {
             present_path = dream::render::vk::Window::PresentPath::Vulkan;
         else if (!std::strcmp(e, "dxgi"))
             present_path = dream::render::vk::Window::PresentPath::Dxgi;
+        else if (!std::strcmp(e, "d3d12"))
+            present_path = dream::render::vk::Window::PresentPath::D3d12;
     }
 #endif
     // --bindings FILE: where the controller layout is read from and written back to. Unset means
@@ -2197,6 +2200,7 @@ int main(int argc, char** argv) {
             using PP = dream::render::vk::Window::PresentPath;
             present_path = !std::strcmp(p, "vulkan") ? PP::Vulkan
                            : !std::strcmp(p, "dxgi") ? PP::Dxgi
+                           : !std::strcmp(p, "d3d12") ? PP::D3d12
                                                      : PP::Auto;
         }
         else if (!std::strcmp(argv[i], "--present-mode") && i + 1 < argc) {

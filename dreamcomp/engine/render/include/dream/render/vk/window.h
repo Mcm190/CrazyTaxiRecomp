@@ -75,14 +75,14 @@ public:
     // Windows, a DXGI flip-model swapchain (dxgi_present.h) -- about a refresh less latency where
     // the machine finishes every frame in time, falling back to Vulkan when it cannot initialise.
     // Call before create().
-    enum class PresentPath { Auto, Vulkan, Dxgi };
+    enum class PresentPath { Auto, Vulkan, Dxgi, D3d12 };  // D3d12: a Direct3D 12 swapchain
     void set_present_path(PresentPath p) noexcept { wanted_path_ = p; }
     // "DXGI flip model (...)" or "Vulkan swapchain", once created.
     std::string present_path() const;
     // Frames are flipped to the display at the vblank after they are presented (the DXGI path),
     // so when within a refresh a frame is presented decides its latency and whether it makes
     // that vblank.
-    bool flips() const noexcept { return dxgi_ != nullptr; }
+    bool flips() const noexcept { return dxgi_ && !dxgi_->paces_itself(); }
     // Frames allowed to wait for the display on the DXGI path (adapts 1-3); 0 otherwise.
     int flip_queue_depth() const noexcept { return dxgi_ ? dxgi_->queue_depth() : 0; }
 

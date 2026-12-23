@@ -50,3 +50,4 @@ __pycache__/
 *.zip
 .deps/
 *.7z
+dist/

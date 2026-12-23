@@ -1,5 +1,5 @@
-/* Crazy Taxi's theme over the shared one (dreamcomp/frontend/dreamcomp.rcss): the same screens, a sunny
-   street behind them (tools/make_art.py), and the game's cab yellow, red and black. */
+/* Crazy Taxi's theme over the shared one (dreamcomp/frontend/dreamcomp.rcss): the same screens on cab
+   yellow with a chequered trim (tools/make_art.py), in the game's yellow, red and black. */
 
 /* ---- launcher ---- */
 #backdrop { decorator: image(backdrop.png cover center bottom); }
@@ -8,10 +8,9 @@
 #l-title {
 	font-size: 74dp;
 	letter-spacing: 3dp;
-	color: #ffe000;
-	font-effect: outline(5dp #d4121a), shadow(0dp 5dp #111111);
+	color: #111111;
 }
-#l-sub { color: #ffffff; font-effect: outline(2dp #111111); }
+#l-sub { color: #111111; font-weight: 600; }
 #lmenu { margin-top: 40dp; }
 .litem {
 	width: 400dp;
@@ -21,21 +20,22 @@
 	font-size: 27dp;
 	font-weight: 600;
 	color: #ffffff;
-	background-color: rgba(17, 17, 17, 222);
+	background-color: #111111;
 	border-radius: 12dp;
 }
-.litem:hover { background-color: #d4121a; }
-.litem:focus { color: #111111; background-color: #ffe000; }
-#l-disc { width: 470dp; margin: 26dp auto 0 auto; color: #ffffff; font-effect: outline(2dp #111111); }
-#l-disc.ok { color: #a8f0c4; }
-#l-disc.bad { color: #ffb3a8; }
-#l-change { top: 88%; color: #ffffff; font-effect: outline(2dp #111111); }
-#l-change:hover, #l-change:focus { color: #ffe000; }
-#version, #l-hints { color: #ffffff; font-effect: shadow(0dp 1dp #111111); }
+.litem:hover { background-color: #3a3a40; }
+.litem:focus { color: #ffffff; background-color: #d4121a; }
+#l-disc { width: 470dp; margin: 26dp auto 0 auto; color: #111111; font-weight: 600; }
+#l-disc.ok { color: #0b5a26; }
+#l-disc.bad { color: #b0000c; }
+#l-change { top: 88%; color: #111111; font-weight: 600; }
+#l-change:hover, #l-change:focus { color: #d4121a; }
+#version, #l-hints { color: #111111; }
+#l-hints .glyph { color: #111111; }
 
 /* ---- setup step ---- */
 #prepare { background-color: #111111; decorator: image(backdrop.png cover center bottom); }
-#pr-box { left: 22%; top: 27%; width: 48%; padding: 34dp 4%; background-color: rgba(17, 17, 17, 235); border-radius: 16dp; }
+#pr-box { left: 22%; top: 27%; width: 48%; padding: 34dp 4%; background-color: rgba(17, 17, 17, 245); border-radius: 16dp; }
 #pr-title { color: #ffe000; }
 #pr-fill { background-color: #ffe000; }
 #pr-bar { background-color: #3a3a40; }

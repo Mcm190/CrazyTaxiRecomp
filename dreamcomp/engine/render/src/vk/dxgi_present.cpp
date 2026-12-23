@@ -115,6 +115,11 @@ struct DxgiPresenter::Impl {
 };
 
 std::unique_ptr<DxgiPresenter> DxgiPresenter::create(Context& ctx, void* hwnd, std::string& error) {
+    // Under Wine and Proton the keyed mutex is never handed over and the game stood still (seen with 11.0).
+    if (const HMODULE nt = GetModuleHandleW(L"ntdll.dll"); nt && GetProcAddress(nt, "wine_get_version")) {
+        error = "Wine does not hand shared images over";
+        return nullptr;
+    }
     if (!ctx.caps().win32_interop) {
         error = "the Vulkan device lacks VK_KHR_external_memory_win32 / VK_KHR_win32_keyed_mutex";
         return nullptr;
@@ -226,6 +231,8 @@ std::unique_ptr<DxgiPresenter> DxgiPresenter::create(Context& ctx, void* hwnd, s
         m.min_depth = m.depth = std::clamp(std::atoi(e), 1, 3);
     return self;
 }
+
+DxgiPresenter::DxgiPresenter() = default;
 
 DxgiPresenter::~DxgiPresenter() {
     if (!impl_)
@@ -396,7 +403,7 @@ const void* DxgiPresenter::read_chain(std::uint32_t i) {
     return i < kImages ? &impl_->read_km[i] : nullptr;
 }
 
-bool DxgiPresenter::present(std::uint32_t i, Mode mode) {
+bool DxgiPresenter::present(std::uint32_t i, Mode mode, VkFence) {
     Impl& m = *impl_;
     if (i >= m.shared.size())
         return false;
@@ -490,6 +497,7 @@ std::string DxgiPresenter::description() const {
 #else  // !_WIN32
 
 struct DxgiPresenter::Impl {};
+DxgiPresenter::DxgiPresenter() = default;
 
 std::unique_ptr<DxgiPresenter> DxgiPresenter::create(Context&, void*, std::string& error) {
     error = "DXGI exists only on Windows";
@@ -500,7 +508,7 @@ void DxgiPresenter::release_images() {}
 bool DxgiPresenter::resize(std::uint32_t, std::uint32_t, std::string&) { return false; }
 const void* DxgiPresenter::submit_chain(std::uint32_t) { return nullptr; }
 const void* DxgiPresenter::read_chain(std::uint32_t) { return nullptr; }
-bool DxgiPresenter::present(std::uint32_t, Mode) { return false; }
+bool DxgiPresenter::present(std::uint32_t, Mode, VkFence) { return false; }
 std::string DxgiPresenter::description() const { return {}; }
 std::uint64_t DxgiPresenter::skipped() const noexcept { return 0; }
 int DxgiPresenter::queue_depth() const noexcept { return 0; }

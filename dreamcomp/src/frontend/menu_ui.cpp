@@ -522,6 +522,18 @@ std::string MenuUi::row_toggle(const std::string& key, const std::string& name, 
            "\"><span class=\"knob\"></span></span></div><span class=\"pend\"></span></div>";
 }
 
+// Scrolls the whole row an option sits in into view, its name included (and laid out as it is now: the
+// layout is stale right after a page is rebuilt).
+static void into_view(Rml::Element* el) {
+    if (auto* context = el->GetContext()) context->Update();
+    for (Rml::Element* row = el; row; row = row->GetParentNode())
+        if (row->IsClassSet("orow") || row->IsClassSet("prow")) {
+            el = row;
+            break;
+        }
+    el->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
+}
+
 std::string MenuUi::row_radio(const std::string& key, const std::string& name,
                               const std::vector<Choice>& choices, const std::string& current,
                               const std::string& help, bool live,
@@ -1015,6 +1027,13 @@ std::string MenuUi::tab_graphics() {
                        "sooner. Traffic and people appear where they always did.", true);
     }
 #ifdef _WIN32
+    s += row_radio("present_with", "Display through", {{"vulkan", "Vulkan"}, {"d3d12", "DirectX 12"}},
+                   draft_.get("present_with", "vulkan") == "d3d12" ? "d3d12" : "vulkan",
+                   "How finished pictures reach the window. The game is drawn with Vulkan either way.<br/>"
+                   "<br/><b>DirectX 12</b> can suit overlays, recorders and variable refresh rate displays "
+                   "better. If it does not work on this PC, Vulkan is used.<br/><br/>Takes effect the next "
+                   "time the game starts. Latency below applies to Vulkan.",
+                   false);
     s += row_radio("latency", "Latency", {{"standard", "Standard"}, {"low", "Low"}},
                    draft_.get("latency", "standard") == "low" ? "low" : "standard",
                    "<b>Standard</b> keeps a few frames queued for the screen: perfectly smooth "
@@ -1226,7 +1245,7 @@ void MenuUi::rebuild() {
         target = doc_->QuerySelector(".focusable");
     if (target) {
         target->Focus(true);
-        target->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
+        into_view(target);
         last_focus_ = target->GetId();
         describe(target);
     }
@@ -1264,6 +1283,8 @@ void MenuUi::adjust(const std::string& key, int step) {
     } else if (key == "frame_timing") {
         draft_.set("frame_timing", cycle({{"display", ""}, {"exact", ""}},
                                          draft_.get("frame_timing", "display"), step));
+    } else if (key == "present_with") {
+        draft_.set("present_with", cycle({{"vulkan", ""}, {"d3d12", ""}}, draft_.get("present_with", "vulkan"), step));
     } else if (key == "latency") {
         draft_.set("latency", cycle({{"standard", ""}, {"low", ""}}, draft_.get("latency", "standard"), step));
     } else if (key == "hud_layout") {
@@ -1640,7 +1661,7 @@ void MenuUi::navigate(Rml::Element* focus, Rml::Input::KeyIdentifier key) {
     if (!target)
         return;
     target->Focus(true);
-    target->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
+    into_view(target);
     redraw_ = true;
 }
 

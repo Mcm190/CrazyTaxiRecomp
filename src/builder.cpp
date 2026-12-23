@@ -1,6 +1,7 @@
 // 1. reads 1ST_READ.BIN from the player's disc image and checks it (SHA-1 in crazytaxi.toml)
 // 2. builder/dream-translate turns its SH-4 code into C++
-// 3. builder/zig compiles that and builder/gamelib into crazytaxi_game.so / .dll
+// 3. builder/zig compiles that and builder/gamelib into crazytaxi_game.so / .dll. On Windows with the commands
+//    and runtime libraries in builder/winlib (tools/make_winlibs.py), which also work under Wine and Proton.
 // The result goes to <data>/gamecode with a stamp naming everything it was made from, so it is rebuilt only
 // when the program, the config or the kind of processor changes. The intermediate files are deleted.
 #include "builder.h"
@@ -94,6 +95,24 @@ const char* cpu_level() {
     return (b7 & kLeaf7) == kLeaf7 && (c81 & 1u << 5) ? "x86_64_v3" : "x86_64_v2";  // LZCNT
 }
 
+// One of builder/winlib's argument lists, its {NAMES} filled in. {IN} may stand for several files.
+std::vector<std::string> filled(const fs::path& file, const fs::path& builder, const std::string& out,
+                                const std::vector<std::string>& in) {
+    std::vector<std::string> args;
+    std::ifstream f(file, std::ios::binary);
+    for (std::string line; std::getline(f, line);) {
+        if (line == "{IN}") {
+            args.insert(args.end(), in.begin(), in.end());
+            continue;
+        }
+        for (const auto& [name, value] : {std::pair<std::string, std::string>{"{ZIG}", u8(builder / "zig")},
+                                          {"{LIB}", u8(builder / "winlib")}, {"{OUT}", out}})
+            if (const std::size_t at = line.find(name); at != std::string::npos) line.replace(at, name.size(), value);
+        args.push_back(line);
+    }
+    return args;
+}
+
 // Runs a program without a window, its output appended to `log`. Its exit code, -1 if it could not start.
 int run(const std::vector<std::string>& args, const fs::path& log, const fs::path& zig_cache) {
 #ifdef _WIN32
@@ -185,7 +204,7 @@ std::string Builder::stamp() const {
     mix(std::to_string(kShards));
     mix(read_text(config_));
     mix(read_text(builder_ / "translator.id"));
-    for (const char* dir : {"gamelib", "include"}) {
+    for (const char* dir : {"gamelib", "include", "winlib"}) {
         std::vector<fs::path> files;
         std::error_code ec;
         for (fs::recursive_directory_iterator it(builder_ / dir, ec), end; !ec && it != end; it.increment(ec))
@@ -281,6 +300,7 @@ std::string Builder::build_steps(const fs::path& disc_path, BuildProgress& p) co
 #ifndef _WIN32
     if (!kForWindows) flags.push_back("-fPIC");
 #endif
+    const bool winlib = kTarget.find("windows") != std::string::npos && fs::exists(builder_ / "winlib" / "link.args", ec);
     std::atomic<std::size_t> next{0};
     std::atomic<bool> failed{false};
     std::mutex done_lock;
@@ -297,6 +317,12 @@ std::string Builder::build_steps(const fs::path& disc_path, BuildProgress& p) co
                 std::vector<std::string> args = {u8(zig), "c++"};
                 args.insert(args.end(), flags.begin(), flags.end());
                 args.insert(args.end(), {"-c", u8(jobs[i].second), "-o", u8(objects[i])});
+                if (winlib) {
+                    args = filled(builder_ / "winlib" / (std::string("compile_") + cpu_level() + ".args"), builder_,
+                                  u8(objects[i]), {u8(jobs[i].second)});
+                    args.insert(args.begin(), {u8(zig), "clang"});
+                    args.insert(args.end(), {"-I" + u8(builder_ / "include"), "-I" + u8(builder_ / "gamelib"), "-I" + u8(gen)});
+                }
                 if (run(args, logs[t], cache) != 0) failed = true;
                 std::lock_guard<std::mutex> l(done_lock);
                 done += static_cast<double>(jobs[i].first) + 50000.0;
@@ -327,6 +353,10 @@ std::string Builder::build_steps(const fs::path& disc_path, BuildProgress& p) co
     write_file(obj / "objects.txt", list.data(), list.size());
     link.push_back("@" + u8(obj / "objects.txt"));
     link.push_back("-lm");
+    if (winlib) {
+        link = filled(builder_ / "winlib" / "link.args", builder_, u8(made), {"@" + u8(obj / "objects.txt")});
+        link.insert(link.begin(), {u8(zig), "lld-link"});
+    }
     if (run(link, log_, cache) != 0) return "Linking the game code failed.";
     for (const auto& e : fs::directory_iterator(work_, ec))  // the linker's import library, of no use here
         if (e.path().extension() == ".lib") fs::remove(e.path(), ec);

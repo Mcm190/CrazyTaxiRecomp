@@ -171,3 +171,14 @@ about 1.5 % of the window height instead of 6 %.
 
 `engine/runtime/boot/boot_main.cpp`: `--press rt@2500-6000` holds an input from one frame to another;
 `rt lt sl sr` are the triggers and the stick to the left and right. They also win over a real controller.
+
+## Presenting through Direct3D 12 (Crazy Taxi, 2026-12-23)
+
+`engine/render/src/vk/d3d12_present.cpp` (new), `dxgi_present.h`, `dxgi_present.cpp`, `window.{h,cpp}`,
+`context.{h,cpp}`, `engine/render/CMakeLists.txt`, `engine/runtime/boot/boot_main.cpp`: `--present-path d3d12`
+on Windows. Vulkan still draws, into textures shared with a D3D12 device on the same adapter; that device
+copies them into its own swapchain. `d3d12.dll` is loaded when asked for. Without it, or without
+`VK_KHR_external_memory_win32`, the Vulkan swapchain is used. `VK_KHR_external_memory_win32` is now enabled
+even where `VK_KHR_win32_keyed_mutex` (needed by the D3D11 path only) is missing.
+The D3D11 path (`--present-path dxgi`) refuses to start under Wine, where its keyed mutex is never released
+and the game froze; the Vulkan swapchain is used.

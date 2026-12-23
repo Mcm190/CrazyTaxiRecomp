@@ -169,13 +169,15 @@ bool Window::create(const char* title, int width, int height, bool want_validati
     refresh_devices();
     set_bindings(Bindings::defaults());
 #ifdef _WIN32
-    if (wanted_path_ == PresentPath::Dxgi) {
+    if (wanted_path_ == PresentPath::Dxgi || wanted_path_ == PresentPath::D3d12) {
         std::string why;
         void* hwnd = SDL_GetPointerProperty(SDL_GetWindowProperties(window_),
                                             SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
-        dxgi_ = hwnd ? DxgiPresenter::create(ctx_, hwnd, why) : nullptr;
+        const bool d3d12 = wanted_path_ == PresentPath::D3d12;
+        dxgi_ = !hwnd ? nullptr
+                : d3d12 ? DxgiPresenter::create_d3d12(ctx_, hwnd, why) : DxgiPresenter::create(ctx_, hwnd, why);
         if (!dxgi_)
-            std::fprintf(stderr, "window: not presenting through DXGI: %s\n",
+            std::fprintf(stderr, "window: not presenting through %s: %s\n", d3d12 ? "Direct3D 12" : "DXGI",
                          hwnd ? why.c_str() : "no HWND");
     }
 #endif
@@ -1007,9 +1009,12 @@ bool Window::end_frame(std::uint32_t image_index) {
             return e && *e == '1';
         }();
         const auto mode = wanted_present_ == PresentMode::Immediate ? DxgiPresenter::Mode::Tearing
-                          : latest                                 ? DxgiPresenter::Mode::Latest
+                          // Mailbox is asked for when more frames are made than the display shows; a present
+                          // that waits for the display would then slow the game down.
+                          : latest || (wanted_present_ == PresentMode::Mailbox && dxgi_->paces_itself())
+                              ? DxgiPresenter::Mode::Latest
                                                                    : DxgiPresenter::Mode::Queued;
-        const bool ok = dxgi_->present(image_index, mode);
+        const bool ok = dxgi_->present(image_index, mode, fences_[frame_]);
         last_presented_ = image_index;
         frame_ = (frame_ + 1) % kFramesInFlight;
         return ok;
