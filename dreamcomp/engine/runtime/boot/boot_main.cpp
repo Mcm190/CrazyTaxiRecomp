@@ -395,6 +395,26 @@ struct Live {
         w = static_cast<std::uint32_t>(static_cast<float>(kGuestWidth * scale_) * wide + 0.5f);
         h = kGuestHeight * scale_;
     }
+    // Creates the render target at scale_, or at the next lower one that the graphics card can make
+    // (dreamcomp): its largest picture is often 16384 wide, which 12x passes on an ultrawide window, and
+    // the biggest ones need gigabytes. scale_, w and h become what was made.
+    bool create_target(std::uint32_t& w, std::uint32_t& h) {
+        const unsigned asked = scale_;
+        const std::uint32_t limit = window.context().caps().max_texture_size;
+        for (;; --scale_) {
+            target_size(render_aspect_, w, h);
+            const bool fits = !limit || (w <= limit && h <= limit);
+            if (fits && offscreen.create(window.context(), w, h)) {
+                if (interpolate) interp_off.destroy();
+                if (!interpolate || interp_off.create(window.context(), w, h)) break;
+            }
+            offscreen.destroy();
+            if (scale_ <= 1) return false;
+        }
+        if (scale_ != asked)
+            std::printf("window: %ux is too large for this graphics card at this shape, using %ux\n", asked, scale_);
+        return true;
+    }
 
     // Rebuilds the render target(s) at a new shape (dreamcomp; Expanded aspect follows the
     // window). On the guest thread at a vblank: the device is idled, the old frame is not shown
@@ -422,14 +442,12 @@ struct Live {
         const bool readback = offscreen.readback;
         offscreen.destroy();
         offscreen.readback = readback;
-        if (!offscreen.create(window.context(), w, h))
+        if (!create_target(w, h))
             std::fprintf(stderr, "window: cannot rebuild the render target: %s\n",
                          offscreen.error().c_str());
         // The old pass is gone: pipelines made from now on use the new (compatible) one.
         renderer.set_render_pass(offscreen.render_pass());
         if (interpolate) {
-            interp_off.destroy();
-            interp_off.create(window.context(), w, h);
             interp_ready = false;
             interp_current = false;
             have_prev = false;
@@ -448,10 +466,7 @@ struct Live {
         // --render-aspect (dreamcomp): an anamorphic widescreen title still addresses a 640x480
         // screen, but its view is squeezed horizontally; drawing it into a target that is wider
         // by the same factor keeps the horizontal resolution of a native wide render.
-        const float wide = render_aspect > 0.0f ? render_aspect / (4.0f / 3.0f) : 1.0f;
-        const std::uint32_t w =
-            static_cast<std::uint32_t>(static_cast<float>(kGuestWidth * scale) * wide + 0.5f);
-        const std::uint32_t h = kGuestHeight * scale;
+        std::uint32_t w = 0, h = 0;
         const std::uint32_t win_w = static_cast<std::uint32_t>(720.0f * (render_aspect > 0.0f ? render_aspect : 4.0f / 3.0f));
         if (!window.create(title.c_str(), win_w, 720, validation)) {
             error = window.error();
@@ -460,10 +475,6 @@ struct Live {
         if (fullscreen)
             window.set_fullscreen(true);
         offscreen.lazy_readback = interp_off.lazy_readback = frame_opts;
-        if (!offscreen.create(window.context(), w, h)) {
-            error = offscreen.error();
-            return false;
-        }
         if (interpolate && interpolate_only_above_60) {
             const float hz = window.refresh_rate();
             interpolate = hz > 61.0f;
@@ -474,8 +485,8 @@ struct Live {
         // frames. Leave the image shader-readable rather than in transfer layout.
         interp_off.readback = false;
         // Geometry interpolation (dreamcomp): a second target for the frame between two renders.
-        if (interpolate && !interp_off.create(window.context(), w, h)) {
-            error = interp_off.error();
+        if (!create_target(w, h)) {
+            error = offscreen.error();
             return false;
         }
         // The renderer's pipelines are built against the offscreen render pass, not the window's:
@@ -2317,8 +2328,8 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "--config is required\n");
         return 2;
     }
-    if (scale < 1 || scale > 8) {
-        std::fprintf(stderr, "--scale must be 1 to 8\n");
+    if (scale < 1 || scale > 12) {
+        std::fprintf(stderr, "--scale must be 1 to 12\n");
         return 2;
     }
 #ifndef DREAM_WITH_RENDERER
@@ -2765,6 +2776,16 @@ int main(int argc, char** argv) {
         }
         live->show_fps = start_with_fps;
         live->shot_presented = shot_presented;
+        // 120 fps asked for on a slower display (dreamcomp): with vsync the second picture of each game
+        // frame would wait for the display and halve the game's speed.
+        if (interpolate_frames && present_mode == dream::render::vk::Window::PresentMode::Fifo) {
+            const float hz = dream::render::vk::Window::desktop_refresh_rate();
+            if (hz > 0.0f && hz < 100.0f) {
+                present_mode = dream::render::vk::Window::PresentMode::Mailbox;
+                std::printf("interpolation: %.0f Hz display, presenting without waiting for it\n",
+                            static_cast<double>(hz));
+            }
+        }
         live->window.set_present_mode(present_mode);
         live->window.set_present_path(present_path);
         live->screenshot_at = screenshot_at;
@@ -2886,7 +2907,7 @@ int main(int argc, char** argv) {
                 return e.height ? static_cast<float>(e.width) / static_cast<float>(e.height) : 0.0f;
             };
             hc.set_render_aspect = [lp](float a) { lp->want_render_aspect = a; };
-            hc.set_render_scale = [lp](unsigned sc) { lp->want_scale = std::clamp(sc, 1u, 8u); };
+            hc.set_render_scale = [lp](unsigned sc) { lp->want_scale = std::clamp(sc, 1u, 12u); };
             hc.bindings_path = [lp] { return lp->bindings_path; };
             hc.reload_bindings = [lp] { lp->load_bindings(); };
             hc.set_volume = [&volume_percent](float v) {

@@ -24,9 +24,9 @@ layout(push_constant) uniform Push {
 layout(location = 0) in vec2 v_uv;
 layout(location = 0) out vec4 colour;
 
-// Four per axis is sixteen samples, which covers --scale 4 into any window big enough to be worth
-// looking at. Beyond that the extra taps buy less than they cost.
-const int kMaxTaps = 4;
+// Eight per axis covers --scale 12 into a 720-line window (dreamcomp; it was four, which left samples of
+// the higher scales unused and the picture crawling). Only the taps a window needs are taken.
+const int kMaxTaps = 8;
 
 void main() {
     // The covering triangle reaches past the image once it is letterboxed or pillarboxed: nothing

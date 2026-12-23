@@ -150,3 +150,12 @@ from a library built on the player's machine. The executable's rules moved to `_
 path) is read back once, averaged down to the console's size and written to video memory, whatever
 `--framebuffer-writeback` says. Before, a title that fades from its previous picture showed whatever
 was in that memory. Renders to display buffers are untouched, so nothing is read back otherwise.
+
+## Resolutions up to 12x, 120 fps on slower displays (Crazy Taxi, 2026-12-23)
+
+`engine/runtime/boot/boot_main.cpp`: `--scale` takes 1 to 12; `Live::create_target` steps down to the
+largest scale the graphics card can make at the window's shape (picture size limit, or out of memory)
+instead of failing. `engine/render/shaders/present.frag`: up to 8 taps per axis (was 4), so those scales
+are averaged fully. `--interpolate` on a display below 100 Hz presents without vsync
+(`engine/render/src/vk/window.cpp`, `engine/render/include/dream/render/vk/window.h`:
+`desktop_refresh_rate`, and mailbox falls back to immediate), where it used to run the game at half speed.

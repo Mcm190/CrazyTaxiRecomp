@@ -214,6 +214,10 @@ VkPresentModeKHR Window::choose_present_mode() const {
     for (VkPresentModeKHR m : modes)
         if (m == want)
             return want;
+    if (want == VK_PRESENT_MODE_MAILBOX_KHR)  // the other mode that never waits for the display (dreamcomp)
+        for (VkPresentModeKHR m : modes)
+            if (m == VK_PRESENT_MODE_IMMEDIATE_KHR)
+                return m;
     std::fprintf(stderr, "present mode not available on this surface; using vsync\n");
     return VK_PRESENT_MODE_FIFO_KHR;
 }
@@ -815,6 +819,15 @@ bool Window::poll() {
     }
     }
     return running_;
+}
+
+float Window::desktop_refresh_rate() noexcept {
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO))
+        return 0.0f;
+    const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
+    const float hz = mode ? mode->refresh_rate : 0.0f;
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    return hz;
 }
 
 float Window::refresh_rate() const noexcept {

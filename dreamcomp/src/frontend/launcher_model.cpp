@@ -69,7 +69,7 @@ float parse_aspect(const std::string& s) {
 }
 
 std::string scale_label(int scale, float aspect, bool anamorphic) {
-    scale = std::clamp(scale, 1, 8);
+    scale = std::clamp(scale, 1, 12);
     const float wide = (anamorphic && aspect > 4.0f / 3.0f + 0.01f) ? aspect / (4.0f / 3.0f) : 1.0f;
     const int w = static_cast<int>(640.0f * static_cast<float>(scale) * wide + 0.5f);
     const int h = 480 * scale;

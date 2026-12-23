@@ -105,6 +105,8 @@ public:
     bool fullscreen() const noexcept { return fullscreen_; }
     // Refresh rate of the display the window is on, in Hz; 0 when unknown (dreamcomp).
     float refresh_rate() const noexcept;
+    // The main display's rate before a window exists, 0 when unknown (dreamcomp).
+    static float desktop_refresh_rate() noexcept;
     // The display's vblank grid (dreamcomp): the time of a recent vblank and the refresh period,
     // on std::chrono::steady_clock. Windows: from the compositor (DWM). False where the platform
     // does not say, and then nothing can be phase-locked to the display.

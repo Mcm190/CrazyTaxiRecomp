@@ -968,13 +968,14 @@ std::string MenuUi::tab_graphics() {
     const bool ws = cfg_.port && cfg_.port->widescreen;
     const bool anam = cfg_.port && cfg_.port->widescreen_anamorphic;
     std::string s;
-    const int scale = std::clamp(draft_.get_int("scale", 2), 1, 8);
+    const int scale = std::clamp(draft_.get_int("scale", 2), 1, 12);
     std::vector<Choice> scales;
-    for (int i = 1; i <= 8; ++i)
+    for (const int i : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12})
         scales.push_back({std::to_string(i), i == 1 ? std::string("Original") : std::to_string(i) + "x"});
     s += row_radio("scale", "Resolution", scales, std::to_string(scale),
                    "Draws the 3D scene at a multiple of the console's 640\xC3\x97" "480. Higher is "
-                   "sharper and needs a faster graphics card.<br/><br/>Now: " +
+                   "sharper and needs a faster graphics card: 3x fills a 1440p screen, 5x a 4K one, 9x an "
+                   "8K one.<br/><br/>Now: " +
                        esc(scale_label(scale, draft_aspect(), anam)) +
                        (draft_expanded() ? " at 16:9; the width follows the window" : ""),
                    true);  // live: the render target is rebuilt at the next vblank
@@ -1231,8 +1232,9 @@ void MenuUi::set_tab(int t) {
 
 void MenuUi::adjust(const std::string& key, int step) {
     if (key == "scale") {
-        const int v = std::clamp(draft_.get_int("scale", 2), 1, 8) + step;
-        draft_.set("scale", std::to_string(((v - 1) % 8 + 8) % 8 + 1));
+        int v = std::clamp(draft_.get_int("scale", 2), 1, 12) + step;
+        if (v == 11) v += step < 0 ? -1 : 1;
+        draft_.set("scale", std::to_string(v < 1 ? 12 : v > 12 ? 1 : v));
     } else if (key == "aspect" && cfg_.port && cfg_.port->widescreen) {
         draft_.set("aspect", cycle(aspect_choices(true, cfg_.port->max_aspect),
                                    draft_.get("aspect", "16:9"), step));

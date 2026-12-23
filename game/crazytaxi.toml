@@ -25,7 +25,8 @@ sweep = true
 # 0x0C161xxx: re-entered by non-local returns on the memory card path.
 extra = [0x0C020000, 0x0C081476, 0x0C161046, 0x0C161050, 0x0C161118, 0x0C16112A,
          # Vertex loops jumped to through registers; each starts right after another function's rts (tools/holes.py).
-         0x0C081E56, 0x0C0825BA, 0x0C082FD8, 0x0C0854A0, 0x0C086442, 0x0C08659A]
+         0x0C081E56, 0x0C0825BA, 0x0C082FD8, 0x0C0854A0, 0x0C086442, 0x0C08659A,
+         0x0C086B74]   # the second entry of the C library's string copy; the first falls through into it
 
 # The Katana startup stub, copied to 0x8C004000 by the loader and entered at +0 and +0x70.
 [[relocations]]

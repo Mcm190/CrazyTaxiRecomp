@@ -373,7 +373,7 @@ public:
                 args.push_back("--window");
             if (!has_flag(args, "--scale")) {
                 args.push_back("--scale");
-                args.push_back(std::to_string(std::clamp(g_settings.get_int("scale", 2), 1, 8)));
+                args.push_back(std::to_string(std::clamp(g_settings.get_int("scale", 2), 1, 12)));
             }
             if (!has_flag(args, "--vmu")) {
                 const std::string vmu = g_settings.get(
@@ -846,7 +846,7 @@ public:
             hc.set_soft_clip(g_settings.get("clip", "hard") == "soft");
         // Resolution: the render target is rebuilt at the next vblank (no restart).
         if (hc.set_render_scale)
-            hc.set_render_scale(static_cast<unsigned>(std::clamp(g_settings.get_int("scale", 2), 1, 8)));
+            hc.set_render_scale(static_cast<unsigned>(std::clamp(g_settings.get_int("scale", 2), 1, 12)));
         if (hc.set_fullscreen && hc.fullscreen &&
             hc.fullscreen() != g_settings.get_bool("fullscreen", false))
             hc.set_fullscreen(g_settings.get_bool("fullscreen", false));
