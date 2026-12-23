@@ -14,7 +14,8 @@
 #include "gamelib_abi.h"
 
 namespace dream::gen {
-bool dream_hook_entry_ct_perspective(sh4::Ctx& c, Memory& m);  // widescreen.cpp
+bool dream_hook_entry_ct_perspective(sh4::Ctx& c, Memory& m);    // widescreen.cpp
+bool dream_hook_entry_ct_perspective_h(sh4::Ctx& c, Memory& m);  // widescreen.cpp
 }
 
 namespace ct::gamelib {
@@ -71,6 +72,7 @@ Handle init(const std::filesystem::path& file, GamelibExports& out, std::string&
     in.fenv_apply = &dream::fenv::apply;
     in.fsca_table = sh4::detail::fsca_table();
     in.hook_perspective = &dream::gen::dream_hook_entry_ct_perspective;
+    in.hook_perspective_h = &dream::gen::dream_hook_entry_ct_perspective_h;
     out = GamelibExports{};
     out.abi = kGamelibAbi;
     out.size = sizeof out;

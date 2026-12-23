@@ -43,6 +43,7 @@ const SinCos* fsca_table() noexcept { return static_cast<const SinCos*>(g_in.fsc
 
 namespace dream::gen {
 bool dream_hook_entry_ct_perspective(sh4::Ctx& c, Memory& m) { return g_in.hook_perspective(c, m); }
+bool dream_hook_entry_ct_perspective_h(sh4::Ctx& c, Memory& m) { return g_in.hook_perspective_h(c, m); }
 }  // namespace dream::gen
 
 extern "C"

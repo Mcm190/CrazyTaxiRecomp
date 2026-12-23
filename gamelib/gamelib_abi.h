@@ -34,6 +34,7 @@ struct GamelibImports {
     const void* fsca_table;
     // The port's hooks ([hooks] in crazytaxi.toml).
     bool (*hook_perspective)(dream::sh4::Ctx&, dream::Memory&);
+    bool (*hook_perspective_h)(dream::sh4::Ctx&, dream::Memory&);
 };
 
 struct GamelibTable {

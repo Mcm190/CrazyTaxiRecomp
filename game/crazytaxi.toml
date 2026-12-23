@@ -23,7 +23,9 @@ pointers = true
 sweep = true
 # 0x0C020000: the nop-padded main entry. 0x0C081476: a function only reached through a register.
 # 0x0C161xxx: re-entered by non-local returns on the memory card path.
-extra = [0x0C020000, 0x0C081476, 0x0C161046, 0x0C161050, 0x0C161118, 0x0C16112A]
+extra = [0x0C020000, 0x0C081476, 0x0C161046, 0x0C161050, 0x0C161118, 0x0C16112A,
+         # Vertex loops jumped to through registers; each starts right after another function's rts (tools/holes.py).
+         0x0C081E56, 0x0C0825BA, 0x0C082FD8, 0x0C0854A0, 0x0C086442, 0x0C08659A]
 
 # The Katana startup stub, copied to 0x8C004000 by the loader and entered at +0 and +0x70.
 [[relocations]]
@@ -59,3 +61,9 @@ source = 0x0C16BC14
 size = 0x34
 dest = 0x8C00F400
 entries = [0x8C00F400]
+
+# Native code of the port called from the translated game (src/widescreen.cpp). A name added here needs its
+# forwarder in gamelib/gamelib.cpp and its entry in gamelib/gamelib_abi.h too.
+[hooks]
+0x0C078060 = "ct_perspective@entry"     # (r4 vertical field of view, fr4 aspect, fr5 near, fr6 far)
+0x0C0782E0 = "ct_perspective_h@entry"   # the same with a horizontal field of view: the driving camera
