@@ -16,6 +16,7 @@
 namespace dream::gen {
 bool dream_hook_entry_ct_perspective(sh4::Ctx& c, Memory& m);    // widescreen.cpp
 bool dream_hook_entry_ct_perspective_h(sh4::Ctx& c, Memory& m);  // widescreen.cpp
+bool dream_hook_entry_ct_view_cone(sh4::Ctx& c, Memory& m);  // widescreen.cpp
 bool dream_hook_entry_ct_city(sh4::Ctx& c, Memory& m);  // drawdistance.cpp
 bool dream_hook_entry_ct_block_near(sh4::Ctx& c, Memory& m);  // drawdistance.cpp
 bool dream_hook_entry_ct_city_loop1(sh4::Ctx& c, Memory& m);  // drawdistance.cpp
@@ -78,6 +79,7 @@ Handle init(const std::filesystem::path& file, GamelibExports& out, std::string&
     in.fsca_table = sh4::detail::fsca_table();
     in.hook_perspective = &dream::gen::dream_hook_entry_ct_perspective;
     in.hook_perspective_h = &dream::gen::dream_hook_entry_ct_perspective_h;
+    in.hook_view_cone = &dream::gen::dream_hook_entry_ct_view_cone;
     in.hook_city = &dream::gen::dream_hook_entry_ct_city;
     in.hook_block_near = &dream::gen::dream_hook_entry_ct_block_near;
     in.hook_city_loop1 = &dream::gen::dream_hook_entry_ct_city_loop1;

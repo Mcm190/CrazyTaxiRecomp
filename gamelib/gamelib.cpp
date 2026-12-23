@@ -44,6 +44,7 @@ const SinCos* fsca_table() noexcept { return static_cast<const SinCos*>(g_in.fsc
 namespace dream::gen {
 bool dream_hook_entry_ct_perspective(sh4::Ctx& c, Memory& m) { return g_in.hook_perspective(c, m); }
 bool dream_hook_entry_ct_perspective_h(sh4::Ctx& c, Memory& m) { return g_in.hook_perspective_h(c, m); }
+bool dream_hook_entry_ct_view_cone(sh4::Ctx& c, Memory& m) { return g_in.hook_view_cone(c, m); }
 bool dream_hook_entry_ct_city(sh4::Ctx& c, Memory& m) { return g_in.hook_city(c, m); }
 bool dream_hook_entry_ct_block_near(sh4::Ctx& c, Memory& m) { return g_in.hook_block_near(c, m); }
 bool dream_hook_entry_ct_city_loop1(sh4::Ctx& c, Memory& m) { return g_in.hook_city_loop1(c, m); }

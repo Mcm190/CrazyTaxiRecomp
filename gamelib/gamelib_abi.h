@@ -35,6 +35,7 @@ struct GamelibImports {
     // The port's hooks ([hooks] in crazytaxi.toml).
     bool (*hook_perspective)(dream::sh4::Ctx&, dream::Memory&);
     bool (*hook_perspective_h)(dream::sh4::Ctx&, dream::Memory&);
+    bool (*hook_view_cone)(dream::sh4::Ctx&, dream::Memory&);
     bool (*hook_city)(dream::sh4::Ctx&, dream::Memory&);
     bool (*hook_block_near)(dream::sh4::Ctx&, dream::Memory&);
     bool (*hook_city_loop1)(dream::sh4::Ctx&, dream::Memory&);

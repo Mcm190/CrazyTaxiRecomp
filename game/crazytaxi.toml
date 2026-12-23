@@ -69,6 +69,7 @@ entries = [0x8C00F400]
 [hooks]
 0x0C078060 = "ct_perspective@entry"     # (r4 vertical field of view, fr4 aspect, fr5 near, fr6 far)
 0x0C0782E0 = "ct_perspective_h@entry"   # the same with a horizontal field of view: the driving camera
+0x0C06A1FC = "ct_view_cone@entry"       # (fr4 horizontal field of view in degrees): the visibility tests' cone
 0x0C04C7DC = "ct_city@entry"            # draws the city; branches to one of three loops
 0x0C04CCF8 = "ct_city_loop1@entry"      # (fr4 distance limit)
 0x0C04D01C = "ct_city_loop2@entry"      # (fr4 distance limit)

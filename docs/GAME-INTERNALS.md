@@ -20,3 +20,11 @@ for the stretch of road the camera is on, in two lists.
 
 `src/drawdistance.cpp` hooks these. Distant blocks are let in only while 72 slots stay free, so near ones
 never wait for them.
+
+## What is worth drawing
+
+`0x0C06A246` (r4 position, fr4 radius) and `0x0C06A27C` (the same, position already in view space) test a
+sphere against a horizontal cone: 1/sin and 1/tan of half the camera's field of view, at `0x0C13DBC8` and
+`0x0C13DBCC`. City, scenery, cars, people and signs all go through them. `0x0C06A1FC` (fr4 degrees) sets the
+cone each frame from the camera's field of view at `0x0C177624`, apart from the projection, so a wider
+picture needs it widened too (`src/widescreen.cpp`).

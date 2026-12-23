@@ -57,3 +57,14 @@ DC_HOOK_ENTRY(ct_perspective_h) {
     c.fr[4] *= k;
     return false;
 }
+
+// (fr4 horizontal field of view in degrees) The cone the game checks everything against before drawing it.
+// It is made from the camera, not from the projection: left alone, things vanish at the edges of a 4:3 view.
+DC_HOOK_ENTRY(ct_view_cone) {
+    (void)m;
+    const float k = widening();
+    if (k <= 1.0f || c.fr[4] <= 0.0f || c.fr[4] >= 175.0f) return false;
+    constexpr double kDegrees = 360.0 / 3.14159265358979323846;  // of a half angle, as a full one
+    c.fr[4] = static_cast<float>(std::atan(std::tan(c.fr[4] / kDegrees) * static_cast<double>(k)) * kDegrees);
+    return false;
+}
