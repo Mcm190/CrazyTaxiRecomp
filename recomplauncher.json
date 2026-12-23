@@ -125,6 +125,17 @@
       "defaults": { "show_fps": "false" }
     },
     {
+      "id": "present_with",
+      "label": "Display through",
+      "help": "Windows only. The game is drawn with Vulkan either way; this picks what puts the picture on screen.",
+      "advanced": true,
+      "choices": [
+        { "label": "Vulkan", "set": { "present_with": "vulkan" } },
+        { "label": "DirectX 12", "set": { "present_with": "d3d12" } }
+      ],
+      "defaults": { "present_with": "vulkan" }
+    },
+    {
       "id": "frame_timing",
       "label": "Frame timing",
       "help": "Match display follows your screen when it's within 0.5% of the console's 59.94 Hz.",

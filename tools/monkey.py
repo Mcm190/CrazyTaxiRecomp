@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Coverage bot: headless runs with scripted menu entry and random fight inputs, in parallel.
+"""Coverage bot: windowed runs with scripted menu entry and random driving, in parallel.
 
     tools/monkey.py [--runs 8] [--frames 16000] [--seed 0] [--exe FILE] [--gamecode DIR] [--out DIR]
 
-Run i picks the i-th entry of PLAY MODE SELECT, then mashes. Feed the logs to tools/seeds.py.
+Run i plays Arcade, Original or Crazy Box (i % 3). Feed the logs to tools/seeds.py.
 With --exe on a DREAM_DEV_INTERPRETER=OFF build any gap in the translation is a fault (exit 1).
 """
 import argparse, json, pathlib, random, subprocess, tempfile, re, sys
@@ -11,21 +11,33 @@ from concurrent.futures import ThreadPoolExecutor
 R = pathlib.Path(__file__).resolve().parent.parent
 a = argparse.ArgumentParser(); a.add_argument('--runs', type=int, default=8); a.add_argument('--frames', type=int, default=16000)
 a.add_argument('--seed', type=int, default=0); a.add_argument('--exe', default=str(R / 'build/game/CrazyTaxiRecomp'))
-a.add_argument('--out', default=str(R / 'local/monkey')); a.add_argument('--jobs', type=int, default=8); a.add_argument('--print-press', type=int)
+a.add_argument('--out', default=str(R / 'local/monkey')); a.add_argument('--jobs', type=int, default=3); a.add_argument('--print-press', type=int)
 a.add_argument('--gamecode', help='gamecode folder of a finished setup, for the player build (its --prepare --data DIR)')
 o = a.parse_args(); disc = json.load(open(R / '.dreamcomp/local.json'))['disc']
 
 def press(i):
-    rnd = random.Random(o.seed * 1000 + i)
-    ev = ['start@600', 'start@900', 'start@1200']
-    f = 1330
-    for _ in range(i % 8):
-        ev.append(f'down@{f}'); f += 24
-    f = max(f + 40, 1560)
+    r = random.Random(o.seed * 1000 + i)
+    ev = ['a@450', 'a@600', 'a@750', 'start@900', 'start@1050', 'start@1200', 'start@1350']
+    mode = i % 3   # MODE SELECTION: Arcade, Original, Crazy Box
+    ev += [f'down@{1580 + 80 * k}' for k in range(mode)]
+    f = 1760
+    if mode == 2:   # past the name and the cabbie, then a few steps over the stage grid
+        ev += ['a@1760', 'a@1880', 'a@2000', 'a@2120', 'down@2330', 'down@2410']
+        ev += [f'{r.choice(["right", "down"])}@{2480 + 60 * k}' for k in range(r.randint(0, 4))]
+        f = 2800
     while f < o.frames:
-        # Mostly attacks and directions; A often enough to walk menus, start now and then.
-        b = rnd.choices(['a', 'b', 'x', 'y', 'left', 'right', 'up', 'down', 'start'], [9, 5, 7, 7, 4, 7, 2, 2, 1 if f < 4000 else .15])[0]
-        ev.append(f'{b}@{f}'); f += rnd.randint(9, 26)
+        ev.append(f'a@{f}'); f += r.randint(60, 200)   # A walks the menus and is the reverse gear
+        if r.random() < .75:   # drive: gear, throttle, steering
+            n = r.randint(200, 900); t = f
+            ev += [f'b@{f}', f'rt@{f}-{f + n}']
+            while t < f + n:
+                d = r.randint(5, 60); ev.append(f'{r.choice(["sl", "sr"])}@{t}-{t + d}'); t += d + r.randint(10, 120)
+            if r.random() < .5: ev.append(f'lt@{f + n}-{f + n + 60}')
+            f += n + r.randint(0, 80)
+        if r.random() < .12:   # the pause menu
+            ev += [f'start@{f}', f'{r.choice(["a", "b", "down", "start"])}@{f + 100}']; f += 160
+        if r.random() < .3:
+            ev.append(f'{r.choice(["up", "down", "left", "right"])}@{f}'); f += 40
     return ','.join(ev)
 
 if o.print_press is not None:
@@ -37,7 +49,7 @@ def run(i):
     log = out / f'seed{o.seed}_run{i}.log'
     with tempfile.TemporaryDirectory() as t, open(log, 'w') as l:
         if o.gamecode: pathlib.Path(t, 'gamecode').symlink_to(pathlib.Path(o.gamecode).resolve())
-        rc = subprocess.run([o.exe, '--config', str(R / 'game/crazytaxi.toml'), '--disc', disc, '--rtc-seed', '1000000', '--no-audio', '--unthrottled',
+        rc = subprocess.run([o.exe, '--config', str(R / 'game/crazytaxi.toml'), '--disc', disc, '--rtc-seed', '1000000', '--window', '--present-mode', 'immediate', '--unthrottled',
                              '--vmu', t + '/vmu.bin', '--settings', t + '/settings.ini', '--max-frames', str(o.frames), '--press', press(i)], cwd=t, stdout=l, stderr=l).returncode
     t = open(log, errors='replace').read()
     g = lambda p: (re.search(p, t) or [None, '?'])[1]

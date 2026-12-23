@@ -28,3 +28,20 @@ sphere against a horizontal cone: 1/sin and 1/tan of half the camera's field of 
 `0x0C13DBCC`. City, scenery, cars, people and signs all go through them. `0x0C06A1FC` (fr4 degrees) sets the
 cone each frame from the camera's field of view at `0x0C177624`, apart from the projection, so a wider
 picture needs it widened too (`src/widescreen.cpp`).
+
+## Modes, earnings and licences
+
+| Address | What |
+|---|---|
+| `0x0C1EBF2C` | mode: 0 Arcade, 1 Original, 2 Crazy Box |
+| `0x0C1EBF34` | Crazy Box stage, 0 to 15: 1-1 is 0, 1-S is 3, 2-1 is 4, S-S is 15 |
+| `0x0C1EBF58` | 9 while the result screen is up |
+| `0x0C1EC4B4` | time left, in frames |
+| `0x0C1EC4C8` | money earned, in cents |
+| `0x0C2A6CE8` | licence on the result screen: 999 at $20,000, 99 at $10,000, then 0 S, 1 A, 2 B, 3 C, 4 D, 5 E, 6 none |
+| `0x0C2A6C1C`, `0x0C2A6CB8` | result screen's frame counter, and the frame the licence is shown |
+| `0x0C2A6E2C`, `0x0C2A6E28` | Crazy Box stage cleared, failed |
+
+`0x0C05854E` turns earnings into a licence: $1,000 D, $2,000 C, $3,000 B, $4,000 A, $5,000 S.
+`0x0C05ABE8` runs when a Crazy Box stage is cleared, `0x0C05AC3A` when it is failed.
+The achievements (`tools/achievements.json`) are built on these.

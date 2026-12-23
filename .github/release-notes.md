@@ -1,20 +1,25 @@
-The first release of Crazy Taxi (Dreamcast, USA) as a native Windows and Linux program. You need your own disc dump; no game code or data is included.
+The first release of Crazy Taxi (Dreamcast) as a native Windows and Linux program. No game code or data is included.
 
-- **Windows:** unzip and run `CrazyTaxiRecomp.exe`.
+**You need your own dump of exactly this disc: Crazy Taxi (USA) for Dreamcast, MK-51035, V1.004**, as `.cue`, `.gdi`, `.chd` or `.cdi`. Other regions and versions do not work; the launcher checks and tells you.
+
+- **Windows:** unzip `CrazyTaxiRecomp-1.0.0-windows-x64.zip` and run `CrazyTaxiRecomp.exe`.
 - **Linux:** `chmod +x` the AppImage and run it.
 
-The first start asks for your disc image (`.cue`, `.gdi`, `.chd` or `.cdi`) and builds the game from it, once. That takes about 90 seconds on a 16-thread PC, longer on slower ones and possibly much longer on Windows. It needs 1.5 GB of free space and a graphics card with Vulkan.
+Choose your disc image in the launcher. It builds the game from it once: about 40 seconds on a 16-thread PC, longer on slower ones. It needs 1.5 GB of free space and a graphics card with Vulkan.
 
-Press both stick buttons (L3 + R3) in game for the PC options:
+Press both sticks in (L3 + R3) in game for the PC options:
 
-- 1x to 8x resolution, windowed or fullscreen
+- 1x to 12x resolution, windowed or fullscreen
 - widescreen and ultrawide up to 32:9, with the HUD in the middle or at the edges
 - 120 fps with blended in-between frames, on displays faster than 60 Hz
-- controller profiles for four players, rumble and volume
+- 2x and 3x draw distance, and an FPS counter
+- on Windows, display through Vulkan or DirectX 12
+- controller profiles, rumble and volume
+
+RecompLauncher setup and the Xbox 360 version's twelve achievements are included.
 
 **Known issues**
 
-- Building the real game on a Windows PC has not been tested yet; that step has only been run there with a small stand-in program. If it fails, `setup.log` in the game's data folder says why.
-- The Windows version's setup does not work under Wine or Proton. On Linux, use the AppImage.
-- RecompLauncher support and achievements are included but have not been tried inside the launcher.
-- Testing so far was mostly by scripted players, including a full story run to the credits.
+- The Windows version has been played in Proton (Vulkan and DirectX 12), but the real game has not been tested on a real Windows PC yet. If setup fails, `setup.log` in the game's data folder says why.
+- The setup and achievements have not been tried inside RecompLauncher itself.
+- Testing so far was mostly scripted driving in all three modes. Not every Crazy Box stage has been played.

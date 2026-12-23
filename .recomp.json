@@ -5,7 +5,7 @@
   "system": "Dreamcast",
   "type": "recomp",
   "project": "Crazy Taxi Recompiled",
-  "status": "in-progress",
+  "status": "released",
   "original": { "region": "USA", "revision": "1.004", "serial": "MK-51035" },
   "targets": ["Windows", "Linux"],
   "toolchain": "Dreamcomp",
