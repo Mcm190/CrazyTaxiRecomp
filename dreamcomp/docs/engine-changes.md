@@ -159,3 +159,15 @@ instead of failing. `engine/render/shaders/present.frag`: up to 8 taps per axis 
 are averaged fully. `--interpolate` on a display below 100 Hz presents without vsync
 (`engine/render/src/vk/window.cpp`, `engine/render/include/dream/render/vk/window.h`:
 `desktop_refresh_rate`, and mailbox falls back to immediate), where it used to run the game at half speed.
+
+## FPS counter as a live setting (Crazy Taxi, 2026-12-23)
+
+`engine/runtime/include/dream/runtime/host_ext.h`, `engine/runtime/boot/boot_main.cpp`:
+`HostControls::set_show_fps`, so the options menu can turn the existing `--fps` counter on and off. It counts the blended
+frames too (it read 60 while 120 were shown). Its text is
+about 1.5 % of the window height instead of 6 %.
+
+## Held and analogue scripted presses (Crazy Taxi, 2026-12-23)
+
+`engine/runtime/boot/boot_main.cpp`: `--press rt@2500-6000` holds an input from one frame to another;
+`rt lt sl sr` are the triggers and the stick to the left and right. They also win over a real controller.

@@ -16,6 +16,11 @@
 namespace dream::gen {
 bool dream_hook_entry_ct_perspective(sh4::Ctx& c, Memory& m);    // widescreen.cpp
 bool dream_hook_entry_ct_perspective_h(sh4::Ctx& c, Memory& m);  // widescreen.cpp
+bool dream_hook_entry_ct_city(sh4::Ctx& c, Memory& m);  // drawdistance.cpp
+bool dream_hook_entry_ct_block_near(sh4::Ctx& c, Memory& m);  // drawdistance.cpp
+bool dream_hook_entry_ct_city_loop1(sh4::Ctx& c, Memory& m);  // drawdistance.cpp
+bool dream_hook_entry_ct_city_loop2(sh4::Ctx& c, Memory& m);  // drawdistance.cpp
+bool dream_hook_entry_ct_block_draw(sh4::Ctx& c, Memory& m);  // drawdistance.cpp
 }
 
 namespace ct::gamelib {
@@ -73,6 +78,11 @@ Handle init(const std::filesystem::path& file, GamelibExports& out, std::string&
     in.fsca_table = sh4::detail::fsca_table();
     in.hook_perspective = &dream::gen::dream_hook_entry_ct_perspective;
     in.hook_perspective_h = &dream::gen::dream_hook_entry_ct_perspective_h;
+    in.hook_city = &dream::gen::dream_hook_entry_ct_city;
+    in.hook_block_near = &dream::gen::dream_hook_entry_ct_block_near;
+    in.hook_city_loop1 = &dream::gen::dream_hook_entry_ct_city_loop1;
+    in.hook_city_loop2 = &dream::gen::dream_hook_entry_ct_city_loop2;
+    in.hook_block_draw = &dream::gen::dream_hook_entry_ct_block_draw;
     out = GamelibExports{};
     out.abi = kGamelibAbi;
     out.size = sizeof out;

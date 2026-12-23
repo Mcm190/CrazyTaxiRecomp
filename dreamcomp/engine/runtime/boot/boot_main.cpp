@@ -1224,17 +1224,17 @@ struct Live {
         const double guest_s = static_cast<double>(guest_cycles) / 200e6;
         if (fps_mark == std::chrono::steady_clock::time_point{}) {
             fps_mark = now;
-            fps_frames_at_mark = presented;
+            fps_frames_at_mark = presented + interp_presented;
             fps_guest_at_mark = guest_s;
             return;
         }
         const double elapsed = std::chrono::duration<double>(now - fps_mark).count();
         if (elapsed < 0.5)
             return;
-        fps_shown = static_cast<double>(presented - fps_frames_at_mark) / elapsed;
+        fps_shown = static_cast<double>(presented + interp_presented - fps_frames_at_mark) / elapsed;
         speed_shown = (guest_s - fps_guest_at_mark) / elapsed;
         fps_mark = now;
-        fps_frames_at_mark = presented;
+        fps_frames_at_mark = presented + interp_presented;
         fps_guest_at_mark = guest_s;
     }
 
@@ -1242,15 +1242,16 @@ struct Live {
     // small transparent image is uploaded; the game image stays on the GPU.
     void upload_counter(VkCommandBuffer cmd) {
         const auto extent = window.extent();
-        const std::uint32_t w = 640;
-        const std::uint32_t h = std::max(1u, static_cast<std::uint32_t>(
-            static_cast<std::uint64_t>(w) * extent.height / std::max(1u, extent.width)));
+        // One text pixel covers a whole number of screen pixels: sharp, and a small upload at any size.
+        const std::uint32_t k = std::max(1u, (extent.height + 270) / 540);
+        const std::uint32_t w = std::max(1u, extent.width / k), h = std::max(1u, extent.height / k);
         char line[64];
         std::snprintf(line, sizeof line, "%.1f FPS  %.2fX", fps_shown, speed_shown);
-        if (counter_h == h && counter_text == line) return;
+        if (counter_w == w && counter_h == h && counter_text == line) return;
         counter_pixels.assign(static_cast<std::size_t>(w) * h, 0);
         draw_counter(counter_pixels.data(), w, h);
         if (counter_presenter.upload(cmd, counter_pixels.data(), w, h)) {
+            counter_w = w;
             counter_h = h;
             counter_text = line;
         }
@@ -1262,9 +1263,8 @@ struct Live {
         char line[64];
         std::snprintf(line, sizeof line, "%.1f FPS  %.2fX", fps_shown, speed_shown);
         dream::render::TextStyle style;
-        // One text pixel per two guest pixels at --scale 1, and the same apparent size at every
-        // scale above it, so the counter neither disappears nor swamps the picture.
-        style.scale = std::max(2u, 2u * (w / kGuestWidth));
+        // Small, about 1.5 % of the picture's height, and never less than the font's own size.
+        style.scale = std::max(1u, (h + 270) / 540);
         const int margin = static_cast<int>(4 * style.scale);
         dream::render::draw_text(px, w, w, h, margin, margin, line, style);
     }
@@ -1439,7 +1439,7 @@ struct Live {
     dream::render::vk::Presenter counter_presenter;
     std::vector<std::uint32_t> counter_pixels;
     std::string counter_text;
-    std::uint32_t counter_h = 0;
+    std::uint32_t counter_w = 0, counter_h = 0;
     dream::render::vk::Presenter overlay_presenter;  // dreamcomp: the in-game menu layer
     std::uint32_t overlay_w = 0, overlay_h = 0;
     bool overlay_dirty = true;
@@ -2637,7 +2637,18 @@ int main(int argc, char** argv) {
     if (test_pad2) sync_ports(2);
     sys.memory.map_mmio(dream::maple::Bus::kBase, dream::maple::Bus::kEnd, &maple);
     // Scripted controller presses (--press start@120,a@300): each is held for 8 frames.
-    std::vector<std::pair<std::uint64_t, std::uint16_t>> scripted;
+    // BUTTON@FROM-TO holds longer; rt, lt, sl, sr are the triggers and the stick, fully pressed (dreamcomp).
+    struct Press { std::uint64_t from, to; std::uint16_t bit; char analog; };
+    std::vector<Press> scripted;
+    auto scripted_analog = [&scripted](std::uint64_t f, dream::maple::ControllerState& pad) {
+        for (const Press& p : scripted)
+            if (p.analog && f >= p.from && f < p.to) {
+                if (p.analog == 'r') pad.rtrigger = 255;
+                if (p.analog == 'l') pad.ltrigger = 255;
+                if (p.analog == 'L') pad.joy_x = 0;
+                if (p.analog == 'R') pad.joy_x = 255;
+            }
+    };
     {
         static const struct {
             const char* name;
@@ -2657,10 +2668,14 @@ int main(int argc, char** argv) {
             if (at == std::string::npos)
                 continue;
             const std::string name = one.substr(0, at);
-            const std::uint64_t frame = std::strtoull(one.c_str() + at + 1, nullptr, 0);
+            char* dash = nullptr;
+            const std::uint64_t frame = std::strtoull(one.c_str() + at + 1, &dash, 0);
+            const std::uint64_t until = *dash == '-' ? std::strtoull(dash + 1, nullptr, 0) : frame + 8;
+            const char analog = name == "rt" ? 'r' : name == "lt" ? 'l' : name == "sl" ? 'L' : name == "sr" ? 'R' : 0;
+            if (analog) scripted.push_back({frame, until, 0, analog});
             for (const auto& n : kNames)
                 if (name == n.name)
-                    scripted.push_back({frame, n.bit});
+                    scripted.push_back({frame, until, n.bit, 0});
         }
     }
 #ifdef DREAM_WITH_AUDIO
@@ -2699,10 +2714,11 @@ int main(int argc, char** argv) {
         if (!scripted.empty()) {
             const std::uint64_t f = sys.spg.frames();
             std::uint16_t held = 0;
-            for (const auto& [start, bit] : scripted)
-                if (f >= start && f < start + 8)
-                    held |= bit;
+            for (const Press& p : scripted)
+                if (f >= p.from && f < p.to)
+                    held |= p.bit;
             pad_ptr->state.buttons = static_cast<std::uint16_t>(0xFFFFu & ~held);
+            scripted_analog(f, pad_ptr->state);
         }
         if (test_pad2 && port_pads[1]) {
             unsigned long long from = 0, to = 0;
@@ -2908,6 +2924,10 @@ int main(int argc, char** argv) {
             };
             hc.set_render_aspect = [lp](float a) { lp->want_render_aspect = a; };
             hc.set_render_scale = [lp](unsigned sc) { lp->want_scale = std::clamp(sc, 1u, 12u); };
+            hc.set_show_fps = [lp](bool on) {
+                if (lp->show_fps != on) lp->fps_mark = {};
+                lp->show_fps = on;
+            };
             hc.bindings_path = [lp] { return lp->bindings_path; };
             hc.reload_bindings = [lp] { lp->load_bindings(); };
             hc.set_volume = [&volume_percent](float v) {
@@ -3042,6 +3062,7 @@ int main(int argc, char** argv) {
                 // open.
                 if (scripted.empty() || pad_ptr->state.buttons == 0xFFFFu)
                     live->read_controls(pad_ptr->state, 0);
+                scripted_analog(sys.spg.frames(), pad_ptr->state);
                 sync_ports(test_pad2 ? std::max(2u, live->window.players()) : live->window.players());
                 for (unsigned port = 1; port < port_pads.size(); ++port)
                     if (port_pads[port] && !(test_pad2 && port == 1))

@@ -17,6 +17,7 @@
 #include "dreamcomp/port.h"
 #include "dreamcomp/settings.h"
 #include "devtools.h"
+#include "drawdistance.h"
 #include "achievements.h"
 #include "widescreen.h"
 #ifdef CT_GAME_LIBRARY
@@ -186,10 +187,12 @@ const dreamcomp::PortInfo kInfo = [] {
     p.id = kId;
     p.title = "Crazy Taxi";
     p.early_args = early_args;
-    p.players = 4;
+    p.players = 1;
+    p.draw_distance = true;
     p.widescreen = ct::set_aspect;
     p.on_start = ct::achievements_start;
-    p.on_vblank = [](dream::System& sys, dreamcomp::Settings&) {
+    p.on_vblank = [](dream::System& sys, dreamcomp::Settings& settings) {
+        ct::set_draw_distance(settings.get_int("draw_distance", 1));
 #ifndef CT_GAME_LIBRARY
         ct::dev_vblank(sys);
 #endif

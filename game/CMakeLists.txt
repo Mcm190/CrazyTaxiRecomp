@@ -1,5 +1,5 @@
 set(_src ${PROJECT_SOURCE_DIR}/src)
-set(_sources ${_src}/crazytaxi.cpp ${_src}/widescreen.cpp ${_src}/achievements.cpp)
+set(_sources ${_src}/crazytaxi.cpp ${_src}/widescreen.cpp ${_src}/drawdistance.cpp ${_src}/achievements.cpp)
 if(CT_LINK_GAME)
   list(APPEND _sources ${_src}/devtools.cpp)
 else()

@@ -55,6 +55,9 @@ struct PortInfo {
     void (*early_args)(std::vector<std::string>& args, const std::filesystem::path& exe_dir) = nullptr;
     unsigned players = 4;         // player cards in the Controls tab (1..4, Maple ports A-D)
 
+    // The port reads the setting `draw_distance` (1, 2 or 3 times the original): shows the option.
+    bool draw_distance = false;
+
     // Widescreen. Called every vblank on the guest thread with the target aspect ratio (4/3 means
     // off: restore the original), so it can re-assert values the game recomputes. `anamorphic`
     // means the game still renders into its 640x480 framebuffer with a horizontally squeezed

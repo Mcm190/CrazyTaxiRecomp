@@ -997,6 +997,17 @@ std::string MenuUi::tab_graphics() {
                    "of 120 Hz or more.<br/><b>120</b>: always blend.<br/><b>60</b>: only the "
                    "game's own frames.<br/><br/>The game itself always runs at 60.",
                    false);
+    s += row_onoff("show_fps", "FPS counter", draft_.get_bool("show_fps", false),
+                   "Shows the frame rate and the game's speed in the top left corner. 1.00X is "
+                   "full speed.", true);
+    if (cfg_.port && cfg_.port->draw_distance) {
+        const int d = std::clamp(draft_.get_int("draw_distance", 1), 1, 3);
+        s += row_radio("draw_distance", "Draw distance", {{"1", "Original"}, {"2", "2x"}, {"3", "3x"}},
+                       std::to_string(d),
+                       "How far away the city is drawn. <b>Original</b> is what the console showed."
+                       "<br/><br/><b>2x</b> and <b>3x</b> bring buildings and streets into view "
+                       "sooner. Traffic and people appear where they always did.", true);
+    }
 #ifdef _WIN32
     s += row_radio("latency", "Latency", {{"standard", "Standard"}, {"low", "Low"}},
                    draft_.get("latency", "standard") == "low" ? "low" : "standard",
@@ -1016,8 +1027,8 @@ std::string MenuUi::tab_graphics() {
                        "How the HUD sits on a widened picture. It always keeps its original "
                        "proportions.<br/><br/><b>Original</b> keeps the whole HUD in the 4:3 area "
                        "in the middle of the screen, as the console showed it.<br/><br/><b>Expanded"
-                       "</b> anchors each part to its side: health bars and names to the left and "
-                       "right edges, the timer in the centre, at any width.<br/><br/>Only with the "
+                       "</b> anchors each part to its side: those on the left to the "
+                       "left edge, those on the right to the right edge, at any width.<br/><br/>Only with the "
                        "Expanded aspect ratio.",
                        true, {wide, wide});
     }
@@ -1242,6 +1253,8 @@ void MenuUi::adjust(const std::string& key, int step) {
         draft_.set("fit", cycle(fit_choices(), draft_.get("fit", "crop"), step));
     } else if (key == "fps") {
         draft_.set("fps", cycle(fps_choices(), draft_.get("fps", "auto"), step));
+    } else if (key == "draw_distance") {
+        draft_.set("draw_distance", cycle({{"1", ""}, {"2", ""}, {"3", ""}}, draft_.get("draw_distance", "1"), step));
     } else if (key == "frame_timing") {
         draft_.set("frame_timing", cycle({{"display", ""}, {"exact", ""}},
                                          draft_.get("frame_timing", "display"), step));

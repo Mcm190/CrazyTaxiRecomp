@@ -52,4 +52,4 @@ Report lines for performance: `pacing:` (real-time runs: frame-interval percenti
 ## Press scripts
 
 `--press B@F[,B@F...]` holds button B for 8 frames from guest frame F. Buttons: `a b c x y z start
-up down left right`. Each port records its standard script in `docs/ports.md`.
+up down left right`, and `rt lt sl sr` for the triggers and the stick. `B@F-G` holds from F to G. Each port records its standard script in `docs/ports.md`.
