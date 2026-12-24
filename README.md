@@ -8,7 +8,7 @@ A static recompilation of **Crazy Taxi** (Sega, Dreamcast, 2000) for Windows and
 
 ## The version you need
 
-Exactly this one: **Crazy Taxi (USA) for Dreamcast, MK-51035, V1.004**.
+Exactly this one: **Crazy Taxi (USA) for Dreamcast, MK-51035, V1.004**. 
 
 | | |
 |---|---|
