@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(crazytaxi_recomp VERSION 1.0.1 LANGUAGES C CXX)
+project(crazytaxi_recomp VERSION 1.0.2 LANGUAGES C CXX)
 
 # Crazy Taxi (Dreamcast) as a native PC port, built with dreamcomp (vendored in dreamcomp/).
 #

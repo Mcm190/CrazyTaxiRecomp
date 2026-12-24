@@ -193,3 +193,12 @@ display, at start and once a second, and replaces the `--interpolate`-only check
 100 Hz (`desktop_refresh_rate`, removed). Before, a player's 100 Hz display ran the game at 0.83x with the sound
 breaking up. The `audio:` report line also prints `near_empty`: the underrun count stayed at 0 throughout that
 run, because SDL's resampler holds back a few samples.
+
+## TA_ITP_CURRENT stops at TA_ISP_LIMIT (Crazy Taxi, 2026-12-24)
+
+`engine/runtime/src/pvr/core.cpp`, `engine/runtime/include/dream/runtime/pvr/core.h`,
+`engine/runtime/tests/test_pvr.cpp`, `engine/runtime/boot/boot_main.cpp`: the parameter pointer grew by 32 bytes
+per packet without end. Titles write their background plane at that pointer after the last list, so in a frame
+with more packets than the buffer holds (20,408 in Crazy Taxi) the plane went into texture memory, at a new
+place each frame. The pointer now stays at the limit, as on the hardware; the renderer draws from the packet stream
+and loses nothing. The `PVR:` report line counts the frames that met it (`parameter buffers full`).

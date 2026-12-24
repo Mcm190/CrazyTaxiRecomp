@@ -224,6 +224,23 @@ std::uint32_t Core::read(std::uint32_t addr, unsigned) {
     return 0;  // the FIFO paths are write-only
 }
 
+// The hardware stops storing parameters at TA_ISP_LIMIT, so the pointer never passes it. Titles write
+// their background plane at the pointer after the last list: past the limit that is texture memory.
+// 32 bytes per packet is an upper bound of what the hardware stores, so the limit is met sooner here;
+// the renderer draws from `ta.stream`, and no geometry is lost by it.
+void Core::advance_itp(std::uint32_t packets) {
+    std::uint32_t& itp = regs_[kTaItpCurrent >> 2];
+    const std::uint32_t limit = regs_[kTaIspLimit >> 2];
+    const std::uint64_t next = std::uint64_t{itp} + std::uint64_t{32} * packets;
+    if (limit > regs_[kTaIspBase >> 2] && itp <= limit && next > limit) {
+        if (!params_full_) ++param_overflows;
+        params_full_ = true;
+        itp = limit;
+    } else {
+        itp = static_cast<std::uint32_t>(next);
+    }
+}
+
 void Core::fifo_word(std::uint32_t addr, std::uint32_t value) {
     // Individual 32-bit writes assemble a 32-byte chunk in address order.
     fifo_buf_[(addr >> 2) & 7u] = value;
@@ -234,7 +251,7 @@ void Core::fifo_word(std::uint32_t addr, std::uint32_t value) {
                 on_first_ta_data();
         }
         ta.feed(fifo_buf_);
-        regs_[kTaItpCurrent >> 2] += 32;
+        advance_itp(1);
     }
 }
 
@@ -248,7 +265,7 @@ bool Core::try_vertices(const std::uint32_t* words, std::uint32_t count) {
     list.vertices += count;
     list.chunks += count;
     ta.chunks += count;
-    regs_[kTaItpCurrent >> 2] += 32 * count;
+    advance_itp(count);
     return true;
 }
 
@@ -279,7 +296,7 @@ void Core::write_ta_dma(const std::uint8_t* src, std::uint32_t chunks) {
             ta.stream.resize(first + 8 * run);
             std::memcpy(ta.stream.data() + first, src, 32 * run);
             ta.chunks += run;
-            regs_[kTaItpCurrent >> 2] += 32 * run;
+            advance_itp(run);
             src += 32 * run;
             chunks -= run;
         }
@@ -301,7 +318,7 @@ void Core::write_burst(std::uint32_t addr, const std::uint32_t* words) {
                 on_first_ta_data();
         }
         ta.feed(words);
-        regs_[kTaItpCurrent >> 2] += 32;
+        advance_itp(1);
         return;
     }
     if (addr >= kYuvBase && addr <= kTexBase - 32 && yuv_fill_ <= yuv_mb_.size() - 32) {
@@ -457,6 +474,7 @@ void Core::write(std::uint32_t addr, std::uint32_t value, unsigned size) {
                 ta.reset();
                 regs_[kTaNextOpb >> 2] = regs_[kTaNextOpbInit >> 2];
                 regs_[kTaItpCurrent >> 2] = regs_[kTaIspBase >> 2];
+                params_full_ = false;
             }
             return;
         case kTaListCont:

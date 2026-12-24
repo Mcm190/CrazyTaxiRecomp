@@ -48,6 +48,36 @@ TEST_CASE("pvr: registers reset to the hardware ids and TA_LIST_INIT seeds the p
     CHECK(r.sys.spg.line_cycles() == 12711u / 2);
 }
 
+TEST_CASE("pvr: TA_ITP_CURRENT stops at TA_ISP_LIMIT on every path into the TA") {
+    Rig r;
+    auto& m = r.sys.memory;
+    m.write32(0xA05F8128u, 0x00100000u);  // TA_ISP_BASE
+    m.write32(0xA05F8130u, 0x00100080u);  // TA_ISP_LIMIT: four packets
+    r.list_init();
+    r.chunk(Rig::pcw(pvr::kPolygonOrModVol, pvr::kOpaque, 8));
+    for (int i = 0; i < 2; ++i) r.chunk(Rig::pcw(pvr::kVertex, 0));
+    CHECK(m.read32(0xA05F8138u) == 0x00100060u);
+    CHECK(r.core.param_overflows == 0);
+    std::uint32_t v[8 * 4] = {};
+    for (int i = 0; i < 4; ++i) v[8 * i] = Rig::pcw(pvr::kVertex, 0);
+    CHECK(r.core.try_vertices(v, 4));
+    CHECK(m.read32(0xA05F8138u) == 0x00100080u);
+    r.core.write_ta_dma(reinterpret_cast<const std::uint8_t*>(v), 4);
+    r.chunk(Rig::pcw(pvr::kVertex, 0));
+    CHECK(m.read32(0xA05F8138u) == 0x00100080u);
+    CHECK(r.core.param_overflows == 1);
+    CHECK(r.core.ta.stream.size() == 8 * 12);  // everything still reaches the renderer
+    r.list_init();
+    CHECK(m.read32(0xA05F8138u) == 0x00100000u);
+    for (int i = 0; i < 5; ++i) r.chunk(Rig::pcw(pvr::kVertex, 0));  // one at a time
+    CHECK(m.read32(0xA05F8138u) == 0x00100080u);
+    CHECK(r.core.param_overflows == 2);
+    r.list_init();
+    m.write32(0xA05F8130u, 0u);  // no limit set: counts on, as before
+    for (int i = 0; i < 8; ++i) r.chunk(Rig::pcw(pvr::kVertex, 0));
+    CHECK(m.read32(0xA05F8138u) == 0x00100100u);
+}
+
 TEST_CASE("pvr: an opaque list of 32-byte polygons ends with the opaque-list interrupt") {
     Rig r;
     r.list_init();

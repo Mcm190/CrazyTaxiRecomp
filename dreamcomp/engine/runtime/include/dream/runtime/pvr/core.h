@@ -104,12 +104,15 @@ public:
     // Counters
     std::uint64_t renders = 0, renders_done = 0, frame_swaps = 0, yuv_words = 0, texture_words = 0,
                   list_inits = 0;
+    // Frames whose parameters met TA_ISP_LIMIT (dreamcomp).
+    std::uint64_t param_overflows = 0;
     // Render time model: fixed cost plus per parameter word.
     std::uint64_t render_base_cycles = 200'000, render_cycles_per_word = 4;
 
 private:
     void start_render();
     void fifo_word(std::uint32_t addr, std::uint32_t value);
+    void advance_itp(std::uint32_t packets);
     // YUV converter (WP2.3): the guest streams 4:2:0 macroblocks into the converter FIFO and the
     // hardware writes 4:2:2 texels into texture memory at TA_YUV_TEX_BASE. Sofdec video arrives
     // this way, so a title playing an FMV draws nothing at all without it.
@@ -129,6 +132,7 @@ private:
     unsigned fifo_fill_ = 0;
     int render_event_ = -1;
     bool seen_ta_data_ = false;
+    bool params_full_ = false;  // since the last TA_LIST_INIT
 };
 
 }  // namespace dream::pvr

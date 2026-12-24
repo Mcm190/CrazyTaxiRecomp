@@ -21,6 +21,10 @@ for the stretch of road the camera is on, in two lists.
 `src/drawdistance.cpp` hooks these. Distant blocks are let in only while 72 slots stay free, so near ones
 never wait for them.
 
+The hardware's parameter buffer holds 20,408 packets (`TA_ISP_LIMIT` 0x9FB00, in each of two 4 MB halves).
+Arcade reaches 20,910 at the original distance and 33,794 at 3x. The game writes its background plane at
+`TA_ITP_CURRENT` after the last list, so that must stop at the limit or the plane lands in texture memory.
+
 ## What is worth drawing
 
 `0x0C06A246` (r4 position, fr4 radius) and `0x0C06A27C` (the same, position already in view space) test a

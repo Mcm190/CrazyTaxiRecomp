@@ -1604,14 +1604,15 @@ std::string report_text(dream::System& sys, dream::hle::Bios& bios, const dream:
     std::snprintf(
         buf, sizeof buf,
         "PVR: %llu TA chunks, %llu list inits, %llu renders (%llu done), %llu frame swaps, "
-        "%llu texture words, %llu yuv words\n",
+        "%llu texture words, %llu yuv words, %llu parameter buffers full\n",
         static_cast<unsigned long long>(pvr.ta.chunks),
         static_cast<unsigned long long>(pvr.list_inits),
         static_cast<unsigned long long>(pvr.renders),
         static_cast<unsigned long long>(pvr.renders_done),
         static_cast<unsigned long long>(pvr.frame_swaps),
         static_cast<unsigned long long>(pvr.texture_words),
-        static_cast<unsigned long long>(pvr.yuv_words));
+        static_cast<unsigned long long>(pvr.yuv_words),
+        static_cast<unsigned long long>(pvr.param_overflows));
     s += buf;
     static const char* names[5] = {"opaque", "opaque-mod", "translucent", "translucent-mod",
                                    "punch-through"};
