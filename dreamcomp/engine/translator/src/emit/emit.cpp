@@ -584,8 +584,10 @@ public:
         analyse_fp_modes(/*relative=*/true);
         for (std::uint32_t b : blocks_) {
             FpMode m = block_mode_[b];
-            for (std::uint32_t pc = b; pc < block_end_[b]; pc += 2) {
+            for (std::uint32_t pc = b; pc < block_end_[b];) {
                 const Instr i = at(pc);
+                FpMode at_target = m;  // the slot has run by the time the callee is entered
+                const FpMode after = step(m, b, pc, i, &at_target);
                 std::uint32_t t = 0;
                 bool call = false;
                 switch (i.op) {
@@ -610,9 +612,10 @@ public:
                 if (call) {
                     t = normalise(t);
                     if (known_.count(t) && t != spec_.entry)
-                        out.push_back({t, m});
+                        out.push_back({t, at_target});
                 }
-                m = transfer(m, b, pc, i);
+                m = after;
+                pc += sh4::has_delay_slot(i.op) ? 4 : 2;
             }
         }
     }
@@ -718,6 +721,21 @@ private:
         }
     }
 
+    // The mode after the instruction at `pc`, together with its delay slot. The slot runs before the
+    // branch does, so a `bsr` with `fschg` in its slot enters the callee, and goes on after it, in
+    // the other mode. `at_target`: the mode a branch arrives at its target in.
+    FpMode step(FpMode m, std::uint32_t block_start, std::uint32_t pc, const Instr& i,
+                FpMode* at_target = nullptr) const {
+        if (sh4::has_delay_slot(i.op)) {
+            const Instr slot = at(pc + 2);
+            if (!sh4::has_delay_slot(slot.op))
+                m = transfer(m, block_start, pc + 2, slot);
+        }
+        if (at_target)
+            *at_target = m;
+        return transfer(m, block_start, pc, i);
+    }
+
     // Effect of calling `target` on the mode. Known callee: its summary. Unknown callee: identity.
     FpMode call_effect(FpMode m, std::uint32_t target, bool) const {
         auto it = summaries_.find(target);
@@ -801,7 +819,11 @@ private:
             if (!blocks_.count(b))
                 continue;
             FpMode m = block_mode_[b];
-            for (std::uint32_t pc = b; pc < block_end_[b]; pc += 2) m = transfer(m, b, pc, at(pc));
+            for (std::uint32_t pc = b; pc < block_end_[b];) {
+                const Instr i = at(pc);
+                m = step(m, b, pc, i);
+                pc += sh4::has_delay_slot(i.op) ? 4 : 2;
+            }
             // Exits: returns, and tail jumps to other functions (their effect applies before
             // return).
             if (ends_in_transfer_[b]) {
@@ -951,13 +973,13 @@ private:
         const Instr ins = at(pc);
         ++result_.instructions;
         out << "    // " << hex(pc) << ": " << sh4::format(ins, pc) << "\n";
-        const FpMode before = mode_;
-        mode_ = transfer(mode_, current_block_start(pc), pc, ins);
-        (void)before;
+        const FpMode after = step(mode_, current_block_start(pc), pc, ins);
         if (sh4::has_delay_slot(ins.op)) {
-            emit_delayed(out, pc, ins);
+            emit_delayed(out, pc, ins);  // the slot is lowered in the mode the branch is met in
+            mode_ = after;
             return pc + 4;
         }
+        mode_ = after;
         if (ins.op == Op::BT || ins.op == Op::BF) {
             ++pending_cycles_;
             flush_cycles(out);

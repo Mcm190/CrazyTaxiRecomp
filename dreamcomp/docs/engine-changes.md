@@ -202,3 +202,11 @@ per packet without end. Titles write their background plane at that pointer afte
 with more packets than the buffer holds (20,408 in Crazy Taxi) the plane went into texture memory, at a new
 place each frame. The pointer now stays at the limit, as on the hardware; the renderer draws from the packet stream
 and loses nothing. The `PVR:` report line counts the frames that met it (`parameter buffers full`).
+
+## FPSCR switches in a call's delay slot (Crazy Taxi, 2026-12-27)
+
+`engine/translator/src/emit/emit.cpp`, `engine/translator/tests/test_emit.cpp`: the static FPSCR analysis applied a
+delay slot after the call it belongs to, so `bsr f` with `fschg` in the slot gave `f`, and the code after the call, the
+wrong `SZ`. Their `fmov`s then moved 4 bytes instead of 8 or the other way round. `step()` now takes the branch and its
+slot together: the slot first, then the callee's own effect. In Crazy Taxi six `fmov`s change, all in the code that
+clips shadow volumes.

@@ -1,6 +1,6 @@
 # Status
 
-Version 1.0.2. Every game run below was in a window, with the real disc.
+Version 1.0.3. Every game run below was in a window, with the real disc.
 
 | What | Checked |
 |---|---|
@@ -15,5 +15,9 @@ Refresh rates of 60, 75, 100, 120 and 144 Hz: full speed in a headless composito
 
 Flickering black stripes on textures (1.0.1, player report): made to happen with 3x draw distance in Arcade, where
 the game wrote 4,512 words over its textures in 30,000 frames; none with 1.0.2 and the same input.
+
+Dark areas flashing over the picture (1.0.2, player reports): shadow volumes with vertices behind the camera. Four
+scripted drives of 30,000 frames in Arcade and Original had over 1,100 volumes that do not close each; with 1.0.3
+and the same input none has a vertex behind the camera (a few still do not close, with nothing to see). Of 118 pictures of one drive, 114 are identical between the two versions.
 
 Not checked: RecompLauncher itself, a real Windows PC with the real game, most Crazy Box stages, a real display faster than 60 Hz.

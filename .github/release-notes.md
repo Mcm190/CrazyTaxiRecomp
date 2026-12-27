@@ -1,6 +1,14 @@
 Crazy Taxi (Dreamcast) as a native Windows and Linux program. No game code or data is included.
 
-**New in 1.0.2**
+**New in 1.0.3**
+
+- **Fixed: large dark areas and shapes flashing over the picture** ([#2](https://github.com/Mcm190/CrazyTaxiRecomp/issues/2)). The game's shadows were calculated wrong when they got close to the camera, so a shadow could suddenly cover the road, the car or half the screen, always at the same places.
+
+![The same moment in 1.0.2, with the whole road dark, and in 1.0.3, with only the shadow of the bridge](https://raw.githubusercontent.com/Mcm190/CrazyTaxiRecomp/v1.0.3/docs/images/shadows-before-after.jpg)
+
+*The same moment in 1.0.2 and in 1.0.3.*
+
+**From 1.0.2**
 
 - **Fixed: textures flickering with black stripes after driving for a while.** In busy scenes, most of all with 2x or 3x draw distance, the game drew more than its original graphics buffer holds, and each such frame overwrote a small piece of its textures. That can no longer happen, and everything is still drawn.
 
@@ -8,11 +16,11 @@ Crazy Taxi (Dreamcast) as a native Windows and Linux program. No game code or da
 
 - Full speed and clean sound on displays between 60 and 120 Hz (75, 90, 100 Hz...).
 
-Updating from 1.0.0 or 1.0.1: your settings and saves are kept. The launcher builds the game from your disc once more.
+Updating from an older version: your settings and saves are kept. The launcher builds the game from your disc once more.
 
 **You need your own dump of exactly this disc: Crazy Taxi (USA) for Dreamcast, MK-51035, V1.004**, as `.cue`, `.gdi`, `.chd` or `.cdi`. Other regions and versions do not work; the launcher checks and tells you.
 
-- **Windows:** unzip `CrazyTaxiRecomp-1.0.2-windows-x64.zip` and run `CrazyTaxiRecomp.exe`.
+- **Windows:** unzip `CrazyTaxiRecomp-1.0.3-windows-x64.zip` and run `CrazyTaxiRecomp.exe`.
 - **Linux:** `chmod +x` the AppImage and run it.
 
 Choose your disc image in the launcher. It builds the game from it once: about 40 seconds on a 16-thread PC, longer on slower ones. It needs 1.5 GB of free space and a graphics card with Vulkan.

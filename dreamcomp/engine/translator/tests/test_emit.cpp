@@ -67,3 +67,22 @@ TEST_CASE("emit: a deferred RTS propagates past a call and bypasses an exit hook
     CHECK(src.find("c.pc = rts_target; m.guest_return_pending = true; return;") != std::string::npos);
     CHECK(src.find("if (!m.guest_return_pending) dream_hook_exit_example") != std::string::npos);
 }
+
+// A delay slot runs before its branch: `bsr` with `fschg` in the slot enters the callee, and goes on
+// after it, in the other transfer size. Missed, the fmov after the call became a pair move into XF
+// and overwrote the matrix (Crazy Taxi's shadow volume clipper, 0x0C084FD2: shadows over half the
+// screen).
+TEST_CASE("emit: fschg in the delay slot of a bsr counts for the callee and after the call") {
+    Image image;
+    image.base = 0x0c010000u;
+    // fschg ; bsr f ; fschg ; fmov fr5,fr13 ; rts ; nop ; f: fmov fr5,fr13 ; rts ; nop
+    image.bytes = {0xfd, 0xf3, 0x03, 0xb0, 0xfd, 0xf3, 0x5c, 0xfd, 0x0b,
+                   0x00, 0x09, 0x00, 0x5c, 0xfd, 0x0b, 0x00, 0x09, 0x00};
+    FunctionSpec caller, callee;
+    caller.entry = image.base;
+    caller.end = callee.entry = image.base + 12;
+    callee.end = image.base + 18;
+    const auto src = emit_unit(image, {caller, callee}, EmitOptions{}).source;
+    CHECK(src.find("c.fr[13] = c.fr[5];") != std::string::npos);
+    CHECK(src.find("\n    fmov_pair_load(c, 13") == std::string::npos);  // only behind a check of fpscr
+}

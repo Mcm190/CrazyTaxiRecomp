@@ -25,6 +25,12 @@ The hardware's parameter buffer holds 20,408 packets (`TA_ISP_LIMIT` 0x9FB00, in
 Arcade reaches 20,910 at the original distance and 33,794 at 3x. The game writes its background plane at
 `TA_ITP_CURRENT` after the last list, so that must stop at the limit or the plane lands in texture memory.
 
+## Shadows
+
+Shadows of buildings, trees and cars are modifier volumes, clipped against the near plane by the game itself. The
+clipper calls its helpers with `fschg` in the delay slot of the call, so they run with 64-bit `fmov`. Translated with
+the wrong size, the helpers write over the view matrix, and the rest of the volume lands behind the camera.
+
 ## What is worth drawing
 
 `0x0C06A246` (r4 position, fr4 radius) and `0x0C06A27C` (the same, position already in view space) test a
