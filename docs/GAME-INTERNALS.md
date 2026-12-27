@@ -31,6 +31,14 @@ Shadows of buildings, trees and cars are modifier volumes, clipped against the n
 clipper calls its helpers with `fschg` in the delay slot of the call, so they run with 64-bit `fmov`. Translated with
 the wrong size, the helpers write over the view matrix, and the rest of the volume lands behind the camera.
 
+## End credits
+
+After the result screen of a good game (seen with $24,000 in Arcade) the credits roll next to replays. Their motion
+blur is a render to texture (`FB_W_SOF1` bit 24) nearly every game frame, drawn into the next one: about 4,000 of them
+from start to end. A vblank may fall between such a render and the picture that uses it (every other frame for
+stretches at 3x draw distance), so it must never reach the window.
+To get there in a development build: `CT_POKE=4000:0C1EC4C8:4:249F00,4300:0C1EC4B4:4:1` during an Arcade game.
+
 ## What is worth drawing
 
 `0x0C06A246` (r4 position, fr4 radius) and `0x0C06A27C` (the same, position already in view space) test a

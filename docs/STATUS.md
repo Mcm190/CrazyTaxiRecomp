@@ -1,6 +1,6 @@
 # Status
 
-Version 1.0.3. Every game run below was in a window, with the real disc.
+Version 1.0.4. Every game run below was in a window, with the real disc.
 
 | What | Checked |
 |---|---|
@@ -19,5 +19,11 @@ the game wrote 4,512 words over its textures in 30,000 frames; none with 1.0.2 a
 Dark areas flashing over the picture (1.0.2, player reports): shadow volumes with vertices behind the camera. Four
 scripted drives of 30,000 frames in Arcade and Original had over 1,100 volumes that do not close each; with 1.0.3
 and the same input none has a vertex behind the camera (a few still do not close, with nothing to see). Of 118 pictures of one drive, 114 are identical between the two versions.
+
+End credits at a few frames per second (1.0.3, player report): reached by setting the money and the clock. At the
+player's settings (5x, 3x draw distance) on an RX 9070 XT the slowest 1% of frames took 260 ms and more, the worst 527;
+with 1.0.4 the whole credits run at full speed (10,499 frames from the start, one over 20 ms), also with 120 fps, for the first part of them at 12x,
+and in GE-Proton11-15 with low latency and with DirectX 12. The replay's own picture filled the screen in 75 of 196
+consecutive frames at 3x draw distance, and in none with 1.0.4.
 
 Not checked: RecompLauncher itself, a real Windows PC with the real game, most Crazy Box stages, a real display faster than 60 Hz.

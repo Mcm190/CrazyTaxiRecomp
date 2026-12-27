@@ -210,3 +210,18 @@ delay slot after the call it belongs to, so `bsr f` with `fschg` in the slot gav
 wrong `SZ`. Their `fmov`s then moved 4 bytes instead of 8 or the other way round. `step()` now takes the branch and its
 slot together: the slot first, then the callee's own effect. In Crazy Taxi six `fmov`s change, all in the code that
 clips shadow volumes.
+
+## Render to texture every frame (Crazy Taxi, 2026-12-27)
+
+`engine/render/src/vk/offscreen.cpp`, `engine/render/include/dream/render/vk/offscreen.h`,
+`engine/render/src/vk/resources.cpp`, `engine/runtime/boot/boot_main.cpp`: a render to texture copied the whole picture
+to the host and averaged it there. The copy was in the first host-visible memory type, on a graphics card a
+write-combined one, where every read goes over the bus: 250 ms and more a time at 5x (RX 9070 XT). That was
+meant for one frame per fade; Crazy Taxi's end credits do it nearly every frame. `Offscreen::pixels_scaled` now averages the
+picture down on the GPU (two linear blits, by way of twice the size) and only 640x480 pixels are copied.
+`HostBuffer::ensure` picks cached memory for buffers the GPU copies into, which also helps screenshots and
+`--framebuffer-writeback`.
+
+These renders also have a target of their own now (`Live::texture_off`, at most 2x since they end up at 640x480).
+They shared the display's, so the window showed them whenever a vblank fell between one and the picture that uses it,
+and interpolation blended them with the display's pictures.

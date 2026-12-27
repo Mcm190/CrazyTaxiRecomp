@@ -148,6 +148,10 @@ void Offscreen::destroy() {
     framebuffer_ = VK_NULL_HANDLE;
     render_pass_ = VK_NULL_HANDLE;
     readback_.destroy();
+    small_readback_.destroy();
+    half_.destroy();
+    small_.destroy();
+    small_extent_ = {};
     colour_.destroy();
     depth_.destroy();
     have_pixels_ = host_frame_ = pending_ = false;
@@ -315,6 +319,95 @@ bool Offscreen::copy_to_host() {
     if (vkQueueSubmit(ctx_->queue(), 1, &si, fence_) != VK_SUCCESS)
         return false;
     return vkWaitForFences(ctx_->device(), 1, &fence_, VK_TRUE, 1'000'000'000ull) == VK_SUCCESS;
+}
+
+const std::uint32_t* Offscreen::pixels_scaled(std::uint32_t width, std::uint32_t height) {
+    if (!ctx_ || !cmd_ || frames == 0 || !width || !height || !wait() ||
+        !small_readback_.ensure(*ctx_, static_cast<VkDeviceSize>(width) * height * 4,
+                                VK_BUFFER_USAGE_TRANSFER_DST_BIT))
+        return nullptr;
+    if (small_extent_.width != width || small_extent_.height != height) {
+        // Nothing uses the old ones: every use is waited for below.
+        const VkImageUsageFlags usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+                                        VK_IMAGE_USAGE_SAMPLED_BIT;  // a view needs one of its uses
+        small_extent_ = {};
+        if (!half_.create(*ctx_, VK_FORMAT_R8G8B8A8_UNORM, {width * 2, height * 2}, usage,
+                          VK_IMAGE_ASPECT_COLOR_BIT) ||
+            !small_.create(*ctx_, VK_FORMAT_R8G8B8A8_UNORM, {width, height}, usage,
+                           VK_IMAGE_ASPECT_COLOR_BIT))
+            return nullptr;
+        small_extent_ = {width, height};
+    }
+    vkResetCommandBuffer(cmd_, 0);
+    VkCommandBufferBeginInfo bi{};
+    bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    if (vkBeginCommandBuffer(cmd_, &bi) != VK_SUCCESS)
+        return nullptr;
+    const auto barrier = [&](VkImage image, VkImageLayout from, VkImageLayout to, VkAccessFlags src,
+                             VkAccessFlags dst, VkPipelineStageFlags src_stage,
+                             VkPipelineStageFlags dst_stage) {
+        VkImageMemoryBarrier b{};
+        b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+        b.srcAccessMask = src;
+        b.dstAccessMask = dst;
+        b.oldLayout = from;
+        b.newLayout = to;
+        b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        b.image = image;
+        b.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+        vkCmdPipelineBarrier(cmd_, src_stage, dst_stage, 0, 0, nullptr, 0, nullptr, 1, &b);
+    };
+    const auto shrink = [&](VkImage from, VkExtent2D a, VkImage to, VkExtent2D z) {
+        // Waits for the copy before it out of the same image, which may be last call's.
+        barrier(to, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0,
+                VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                VK_PIPELINE_STAGE_TRANSFER_BIT);
+        VkImageBlit blit{};
+        blit.srcSubresource = blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        blit.srcOffsets[1] = {static_cast<std::int32_t>(a.width), static_cast<std::int32_t>(a.height), 1};
+        blit.dstOffsets[1] = {static_cast<std::int32_t>(z.width), static_cast<std::int32_t>(z.height), 1};
+        vkCmdBlitImage(cmd_, from, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, to,
+                       VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
+        barrier(to, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
+                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+    };
+    // With `readback` the render left the image as a copy source, else ready to sample.
+    if (!host_frame_)
+        barrier(colour_.image(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_SHADER_READ_BIT,
+                VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                VK_PIPELINE_STAGE_TRANSFER_BIT);
+    // A linear blit reads 2x2 pixels: by way of twice the size, up to 4x4 count for each one. Below
+    // twice the size that step would only blur.
+    if (extent_.width >= width * 2 && extent_.height >= height * 2) {
+        shrink(colour_.image(), extent_, half_.image(), {width * 2, height * 2});
+        shrink(half_.image(), {width * 2, height * 2}, small_.image(), small_extent_);
+    } else {
+        shrink(colour_.image(), extent_, small_.image(), small_extent_);
+    }
+    VkBufferImageCopy copy{};
+    copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    copy.imageExtent = {width, height, 1};
+    vkCmdCopyImageToBuffer(cmd_, small_.image(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                           small_readback_.handle(), 1, &copy);
+    if (!host_frame_)
+        barrier(colour_.image(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_READ_BIT,
+                VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+    if (vkEndCommandBuffer(cmd_) != VK_SUCCESS)
+        return nullptr;
+    vkResetFences(ctx_->device(), 1, &fence_);
+    VkSubmitInfo si{};
+    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+    si.commandBufferCount = 1;
+    si.pCommandBuffers = &cmd_;
+    if (vkQueueSubmit(ctx_->queue(), 1, &si, fence_) != VK_SUCCESS)
+        return nullptr;
+    pending_ = true;
+    return wait() ? static_cast<const std::uint32_t*>(small_readback_.mapped()) : nullptr;
 }
 
 const std::uint32_t* Offscreen::pixels() noexcept {

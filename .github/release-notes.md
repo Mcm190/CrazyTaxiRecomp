@@ -1,12 +1,13 @@
 Crazy Taxi (Dreamcast) as a native Windows and Linux program. No game code or data is included.
 
-**New in 1.0.3**
+**New in 1.0.4**
 
-- **Fixed: large dark areas and shapes flashing over the picture** ([#2](https://github.com/Mcm190/CrazyTaxiRecomp/issues/2)). The game's shadows were calculated wrong when they got close to the camera, so a shadow could suddenly cover the road, the car or half the screen, always at the same places.
+- **Fixed: the end credits stuttering at a few frames per second, or seeming to freeze** ([#3](https://github.com/Mcm190/CrazyTaxiRecomp/issues/3)). The replays shown next to the credits are blended with their own previous pictures, and copying each of those back from the graphics card was far too slow, more so at higher resolutions. The credits now run at full speed.
+- **Fixed: the replays in the credits flashing over the whole screen** with 2x or 3x draw distance.
 
-![The same moment in 1.0.2, with the whole road dark, and in 1.0.3, with only the shadow of the bridge](https://raw.githubusercontent.com/Mcm190/CrazyTaxiRecomp/v1.0.3/docs/images/shadows-before-after.jpg)
+**From 1.0.3**
 
-*The same moment in 1.0.2 and in 1.0.3.*
+- **Fixed: large dark areas and shapes flashing over the picture** ([#2](https://github.com/Mcm190/CrazyTaxiRecomp/issues/2)). The game's shadows were calculated wrong when they got close to the camera.
 
 **From 1.0.2**
 
@@ -20,7 +21,7 @@ Updating from an older version: your settings and saves are kept. The launcher b
 
 **You need your own dump of exactly this disc: Crazy Taxi (USA) for Dreamcast, MK-51035, V1.004**, as `.cue`, `.gdi`, `.chd` or `.cdi`. Other regions and versions do not work; the launcher checks and tells you.
 
-- **Windows:** unzip `CrazyTaxiRecomp-1.0.3-windows-x64.zip` and run `CrazyTaxiRecomp.exe`.
+- **Windows:** unzip `CrazyTaxiRecomp-1.0.4-windows-x64.zip` and run `CrazyTaxiRecomp.exe`.
 - **Linux:** `chmod +x` the AppImage and run it.
 
 Choose your disc image in the launcher. It builds the game from it once: about 40 seconds on a 16-thread PC, longer on slower ones. It needs 1.5 GB of free space and a graphics card with Vulkan.

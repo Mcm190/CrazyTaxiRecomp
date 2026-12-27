@@ -395,6 +395,18 @@ struct Live {
         w = static_cast<std::uint32_t>(static_cast<float>(kGuestWidth * scale_) * wide + 0.5f);
         h = kGuestHeight * scale_;
     }
+    // The target for renders to texture, made when a title first needs it. They end up at the console's
+    // size, so twice that is all the resolution they can use.
+    bool texture_target() {
+        const std::uint32_t h = kGuestHeight * std::min(scale_, 2u);
+        const std::uint32_t w = static_cast<std::uint32_t>(
+            std::uint64_t{offscreen.width()} * h / std::max(offscreen.height(), 1u));
+        if (texture_off.width() == w && texture_off.height() == h && texture_off.sampled_view()) return true;
+        texture_off.destroy();
+        texture_off.readback = false;
+        texture_off.lazy_readback = true;
+        return texture_off.create(window.context(), w, h);
+    }
     // Creates the render target at scale_, or at the next lower one that the graphics card can make
     // (dreamcomp): its largest picture is often 16384 wide, which 12x passes on an ultrawide window, and
     // the biggest ones need gigabytes. scale_, w and h become what was made.
@@ -608,8 +620,15 @@ struct Live {
         // Palette memory is re-read every render but only invalidates the cache when it has
         // actually changed, which is rare; dropping it every frame would decode every texture
         // every frame.
-        const bool use_second = dual && !second;
-        auto& target = use_second ? interp_off : offscreen;
+        // FB_W_SOF1 bit 24: the picture goes to texture memory, not to a display buffer (dreamcomp).
+        const bool to_texture = (pvr_.reg(0x060) & (1u << 24)) != 0;
+        const bool use_second = dual && !second && !to_texture;
+        auto& target = to_texture ? texture_off : use_second ? interp_off : offscreen;
+        // Its picture waits for nothing else below, so let the display's finish first.
+        if (to_texture && (!offscreen.wait() || !interp_off.wait() || !texture_target())) {
+            complete_draw(false, target);
+            return;
+        }
         // The LRU protects the previous draw. Wait for the one before that
         // before evicting textures, then reuse its command buffer and fence.
         if (dual && !target.wait()) {
@@ -630,6 +649,20 @@ struct Live {
         }
         if (renderer.textures().set_palette(pvr_.reg_block() + 0x1000 / 4, palette_format()))
             ++palette_changes;
+        if (to_texture) {
+            // Not a picture of its own to show or to blend with the one before.
+            renderer.set_text_control(pvr_.reg(0x0E4));
+            const bool drawn = target.render(renderer, frame, geometry);
+            dream::render::FramebufferInfo info;
+            if (drawn) {
+                strip_calls += renderer.strip_draw_calls;
+                ++rendered;
+                if (describe_target(info)) write_texture(info, target);
+            } else {
+                complete_draw(false, target);
+            }
+            return;
+        }
         if (interpolate) {
             interp_ready = false;
             interp_current = false;
@@ -659,8 +692,6 @@ struct Live {
         renderer.set_text_control(pvr_.reg(0x0E4));
         // Capture FB_W_SOF1 before the guest can change the target.
         target_valid_ = describe_target(pending_target_);
-        // FB_W_SOF1 bit 24: the picture goes to texture memory, not to a display buffer (dreamcomp).
-        render_to_texture_ = (pvr_.reg(0x060) & (1u << 24)) != 0;
 #ifdef DREAM_DRAW_WORKER
         // Texture uploads and extension hooks above see live guest memory.
         // Only immutable decoded geometry and private Vulkan state are used
@@ -714,9 +745,7 @@ struct Live {
         }
         await_render = false;
         strip_calls += renderer.strip_draw_calls;
-        if (target_valid_ && render_to_texture_)
-            write_texture(pending_target_, target);
-        else if (target_valid_)
+        if (target_valid_)
             write_back(pending_target_);
         ++rendered;
     }
@@ -756,26 +785,15 @@ struct Live {
         if (stride) info.width = std::min(info.width, stride);
         info.height = std::min(info.height, kGuestHeight);
         info.modulus = stride > info.width ? stride - info.width : 0u;
-        const std::uint32_t* src = target.pixels();
-        const std::uint32_t sw = target.width(), sh = target.height();
-        if (!src || !sw || !sh) return;
-        // The render covers the 640x480 screen at the chosen resolution: average it down to the texels,
-        // at most 2x2 samples each (8x is 26 million pixels, and this must not cost a frame).
+        // The render covers the 640x480 screen at the chosen resolution. The GPU averages it down to the
+        // texels, so a title may do this every frame at any resolution (Crazy Taxi's end credits).
+        const std::uint32_t* src = target.pixels_scaled(kGuestWidth, kGuestHeight);
+        if (!src) return;
         std::vector<std::uint32_t> out(static_cast<std::size_t>(info.width) * info.height);
-        for (std::uint32_t y = 0; y < info.height; ++y) {
-            const std::uint32_t y0 = y * sh / kGuestHeight, y1 = std::max(y0 + 1, (y + 1) * sh / kGuestHeight);
-            for (std::uint32_t x = 0; x < info.width; ++x) {
-                const std::uint32_t x0 = x * sw / kGuestWidth, x1 = std::max(x0 + 1, (x + 1) * sw / kGuestWidth);
-                std::uint32_t c[3] = {}, n = 0;
-                for (std::uint32_t v = y0; v < y1 && v < sh; v += std::max(1u, (y1 - y0) / 2))
-                    for (std::uint32_t u = x0; u < x1 && u < sw; u += std::max(1u, (x1 - x0) / 2), ++n)
-                        for (int k = 0; k < 3; ++k)
-                            c[k] += (src[static_cast<std::size_t>(v) * sw + u] >> (8 * k)) & 0xFFu;
-                n = std::max(n, 1u);
+        for (std::uint32_t y = 0; y < info.height; ++y)
+            for (std::uint32_t x = 0; x < info.width; ++x)
                 out[static_cast<std::size_t>(y) * info.width + x] =
-                    0xFF000000u | (c[2] / n) << 16 | (c[1] / n) << 8 | c[0] / n;
-            }
-        }
+                    0xFF000000u | src[static_cast<std::size_t>(y) * kGuestWidth + x];
         if (!dream::render::encode_framebuffer(info, out.data(), info.width, info.height, memory_.vram(),
                                                dream::mem::DcMemory::kVramSize))
             return;
@@ -1454,6 +1472,9 @@ struct Live {
     unsigned repeat_budget = 0;
     bool interpolate_only_above_60 = false;
     dream::render::vk::Offscreen interp_off;
+    // Renders to texture (dreamcomp). Apart from the others, or the window would show them whenever a
+    // vblank falls between one and the picture that uses it.
+    dream::render::vk::Offscreen texture_off;
     dream::render::Frame prev_frame, interp_frame;
     std::vector<dream::render::StripPair> interp_pairs;
     dream::render::BlendOptions interp_opts;
@@ -1527,7 +1548,6 @@ private:
     std::vector<std::uint32_t> targets_;  // every buffer the renderer has drawn into
     dream::render::FramebufferInfo pending_target_;
     bool target_valid_ = false;
-    bool render_to_texture_ = false;
 #ifdef DREAM_DRAW_WORKER
 #ifdef DREAM_ASYNC_PRESENT
     std::future<bool> pending_present_;
@@ -3195,7 +3215,8 @@ int main(int argc, char** argv) {
             live->pacing.vblank(sys.spg.frames(), live->renderer.textures().decoded,
                                 live->renderer.pipelines, g_render_ns,
                                 live->renderer.textures().decode_ns,
-                                live->offscreen.fence_wait_ns + live->interp_off.fence_wait_ns,
+                                live->offscreen.fence_wait_ns + live->interp_off.fence_wait_ns +
+                                    live->texture_off.fence_wait_ns,
                                 live->window.fence_wait_ns);
         };
     }

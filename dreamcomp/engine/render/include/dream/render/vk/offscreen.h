@@ -60,6 +60,10 @@ public:
     // screenshots, F11, overlays, framebuffer write-back -- still gets them, and a frame nobody
     // asks for never leaves the GPU.
     const std::uint32_t* pixels() noexcept;
+    // The last rendered frame averaged down to `width` by `height` on the GPU, as RGBA8888, for a render
+    // to texture (dreamcomp): only the small picture crosses the bus. Null on failure; valid until the
+    // next call.
+    const std::uint32_t* pixels_scaled(std::uint32_t width, std::uint32_t height);
     // false: render() leaves the colour image ready to sample (sampled_view()) and skips the copy.
     bool readback = true;
     bool lazy_readback = false;  // Allocate on demand when the image stays on the GPU.
@@ -80,6 +84,9 @@ private:
     VkFence fence_ = VK_NULL_HANDLE;
     HostBuffer readback_;
     bool have_pixels_ = false;
+    AttachmentImage half_, small_;  // pixels_scaled(): twice the size asked for, and that size
+    VkExtent2D small_extent_{};
+    HostBuffer small_readback_;
     bool copy_to_host();
     // Pipelining (dreamcomp): render() returns once the frame is submitted; the CPU waits for it
     // only when it next needs the command buffer or the pixels.

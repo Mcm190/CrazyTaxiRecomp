@@ -40,9 +40,16 @@ bool HostBuffer::ensure(const Context& ctx, VkDeviceSize bytes, VkBufferUsageFla
 
     VkMemoryRequirements req{};
     vkGetBufferMemoryRequirements(device_, buffer_, &req);
-    const std::uint32_t type = find_memory_type(
-        ctx.physical_device(), req.memoryTypeBits,
-        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    const VkMemoryPropertyFlags visible =
+        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    // A buffer the GPU copies into is one the CPU reads. The first visible type of a graphics card is
+    // usually write-combined, where each read goes over the bus, so ask for cached memory (dreamcomp).
+    std::uint32_t type = UINT32_MAX;
+    if (usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT)
+        type = find_memory_type(ctx.physical_device(), req.memoryTypeBits,
+                                visible | VK_MEMORY_PROPERTY_HOST_CACHED_BIT);
+    if (type == UINT32_MAX)
+        type = find_memory_type(ctx.physical_device(), req.memoryTypeBits, visible);
     if (type == UINT32_MAX) {
         destroy();
         return false;
