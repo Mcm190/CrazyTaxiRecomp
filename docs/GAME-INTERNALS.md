@@ -37,6 +37,9 @@ After the result screen of a good game (seen with $24,000 in Arcade) the credits
 blur is a render to texture (`FB_W_SOF1` bit 24) nearly every game frame, drawn into the next one: about 4,000 of them
 from start to end. A vblank may fall between such a render and the picture that uses it (every other frame for
 stretches at 3x draw distance), so it must never reach the window.
+The texture is 512x480 and the replay's projection is centred on x = 256. The next replay picture draws all of it over
+itself at half strength, and the screen shows its columns 96 to 416 at x = 0 to 320. All of that is 2D for a 4:3 picture, so
+the replay in the texture must be 4:3 too, however wide the window is (`hud::unwiden_texture`).
 To get there in a development build: `CT_POKE=4000:0C1EC4C8:4:249F00,4300:0C1EC4B4:4:1` during an Arcade game.
 
 ## What is worth drawing

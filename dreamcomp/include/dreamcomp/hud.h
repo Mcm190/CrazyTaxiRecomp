@@ -31,6 +31,13 @@ namespace dreamcomp::hud {
 bool pillarbox_2d(dream::render::Frame& frame, float aspect,
                   bool (*is_2d)(std::uint32_t pcw) = nullptr);
 
+// Undo the widened projection in a render to texture `width` pixels wide: its 3D pieces go back to
+// their 4:3 proportions about the middle of the texture, where the projection is centred. The title
+// draws with the texture in 2D, as it does on a console. 2D pieces are left alone: `is_2d`
+// (HudRule::is_2d) tells them, or without it a piece at a single depth is 2D.
+void unwiden_texture(dream::render::Frame& frame, float aspect, float width,
+                     bool (*is_2d)(std::uint32_t pcw) = nullptr);
+
 enum class Anchor : std::uint8_t { Auto, Left, Center, Right, Stretch };
 const char* name(Anchor a) noexcept;  // "auto", "left", "center", "right", "stretch"
 bool parse(const std::string& s, Anchor& out) noexcept;

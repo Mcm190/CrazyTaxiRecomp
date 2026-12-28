@@ -1,6 +1,6 @@
 # Status
 
-Version 1.0.4. Every game run below was in a window, with the real disc.
+Version 1.0.5. Every game run below was in a window, with the real disc.
 
 | What | Checked |
 |---|---|
@@ -25,5 +25,10 @@ player's settings (5x, 3x draw distance) on an RX 9070 XT the slowest 1% of fram
 with 1.0.4 the whole credits run at full speed (10,499 frames from the start, one over 20 ms), also with 120 fps, for the first part of them at 12x,
 and in GE-Proton11-15 with low latency and with DirectX 12. The replay's own picture filled the screen in 75 of 196
 consecutive frames at 3x draw distance, and in none with 1.0.4.
+
+Replays in the credits repeated sideways (1.0.4, player report): any picture wider than 4:3. Ten moments of the
+credits at 16:9 now differ from the same ones at 4:3 by 0.06% on average at most (8% before), and four at 4:3 are
+identical between the two versions. Also looked at in 21:9, in 32:9, with 120 fps, and at the player's settings (5x, 3x draw distance)
+from start to end.
 
 Not checked: RecompLauncher itself, a real Windows PC with the real game, most Crazy Box stages, a real display faster than 60 Hz.

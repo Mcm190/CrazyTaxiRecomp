@@ -94,6 +94,22 @@ bool pillarbox_2d(dream::render::Frame& frame, float aspect, bool (*is_2d)(std::
     return true;
 }
 
+void unwiden_texture(dream::render::Frame& frame, float aspect, float width,
+                     bool (*is_2d)(std::uint32_t)) {
+    const float k = aspect / (4.0f / 3.0f), middle = 0.5f * width;
+    if (k <= 1.001f) return;
+    for (const auto& list : frame.lists)
+        for (const auto& p : list) {
+            // Type 0: the hardware's background plane, which no projection made.
+            if (p.pcw >> 29 == 0 || (is_2d && is_2d(p.pcw))) continue;
+            const auto first = frame.vertices.begin() + p.first, last = first + p.count;
+            if (!is_2d && std::all_of(first, last, [&](const auto& v) { return v.z == first->z; })) continue;
+            for (auto v = first; v != last; ++v) v->x = middle + (v->x - middle) * k;
+        }
+    for (auto& t : frame.modifiers)
+        for (float& x : t.x) x = middle + (x - middle) * k;
+}
+
 const char* name(Anchor a) noexcept {
     switch (a) {
         case Anchor::Left: return "left";

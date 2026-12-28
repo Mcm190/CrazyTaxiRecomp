@@ -225,3 +225,12 @@ picture down on the GPU (two linear blits, by way of twice the size) and only 64
 These renders also have a target of their own now (`Live::texture_off`, at most 2x since they end up at 640x480).
 They shared the display's, so the window showed them whenever a vblank fell between one and the picture that uses it,
 and interpolation blended them with the display's pictures.
+
+## Renders to texture keep the console's shape (Crazy Taxi, 2026-12-28)
+
+`engine/runtime/boot/boot_main.cpp`, `engine/runtime/include/dream/runtime/host_ext.h`, and in the frontend
+`src/core.cpp`, `src/hud.cpp`: with a widened picture, a render to texture was drawn in the window's shape, then squeezed
+into the texture, and its 2D pieces were moved like a HUD. Crazy Taxi's credits draw each replay picture over the next
+one, so every step moved the last picture again: copies of everything, side by side. `Live::texture_off` is now always 4:3, and
+these frames go to `Extension::on_texture_frame` instead of `on_frame`. The frontend undoes the widened projection there
+(`hud::unwiden_texture`), about the middle of the texture, and leaves the 2D pieces alone.

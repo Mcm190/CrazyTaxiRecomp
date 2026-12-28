@@ -75,6 +75,9 @@ public:
     // Each decoded display list, before it is drawn (window builds only). Vertices are in the
     // guest's 640x480 screen space and may be edited: widescreen HUD correction, debug overlays.
     virtual void on_frame(render::Frame& frame) { (void)frame; }
+    // The same for a render to texture (dreamcomp), which never reaches the window itself. It is drawn
+    // in the console's 640x480 shape whatever the window's; the texture is its leftmost `width` pixels.
+    virtual void on_texture_frame(render::Frame& frame, float width) { (void)frame; (void)width; }
     virtual void on_stop(System& sys, const char* why) { (void)sys, (void)why; }
 
     // --- in-game overlay (window builds) -------------------------------------------------------

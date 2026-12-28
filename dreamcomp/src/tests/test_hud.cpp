@@ -309,6 +309,28 @@ int main(int argc, char** argv) {
         }
     }
 
+    {
+        // A render to a 512 pixel wide texture (Crazy Taxi's end credits): the 3D pieces go back to 4:3
+        // about x = 256, shadows with them; the last picture, drawn over all of it, stays where it is.
+        const auto is_2d = [](std::uint32_t pcw) { return pcw >> 29 == 5u; };
+        for (bool rule : {false, true}) {
+            dream::render::Frame f;
+            sprite(f, 0, 0, 512, 480, 100, 0);
+            sprite(f, 256 - 75, 100, 256 + 150, 200, 1, 0, 4);
+            f.vertices[5].z = 2;
+            sprite(f, -256, 0, 896, 480, 0.001f, 0, 0);  // the background plane
+            f.modifiers.push_back({{256, 256 + 75, 256 - 75}, {0, 0, 0}, {1, 1, 1}});
+            dream::render::Frame original = f;
+            hud::unwiden_texture(original, 4.0f / 3.0f, 512, rule ? +is_2d : nullptr);
+            CHECK(original.vertices[4].x == 256 - 75);
+            hud::unwiden_texture(f, 16.0f / 9.0f, 512, rule ? +is_2d : nullptr);
+            CHECK(f.vertices[0].x == 0 && f.vertices[1].x == 512);
+            CHECK(near(f.vertices[4].x, 256 - 100) && near(f.vertices[5].x, 256 + 200));
+            CHECK(f.vertices[8].x == -256 && f.vertices[9].x == 896);
+            CHECK(near(f.modifiers[0].x[0], 256) && near(f.modifiers[0].x[1], 256 + 100));
+        }
+    }
+
     if (g_fail)
         std::fprintf(stderr, "%d check(s) failed\n", g_fail);
     else

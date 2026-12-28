@@ -396,11 +396,11 @@ struct Live {
         h = kGuestHeight * scale_;
     }
     // The target for renders to texture, made when a title first needs it. They end up at the console's
-    // size, so twice that is all the resolution they can use.
+    // size, so twice that is all the resolution they can use, and in its shape whatever the window's:
+    // the title draws with the texture as if it had made it on a console.
     bool texture_target() {
         const std::uint32_t h = kGuestHeight * std::min(scale_, 2u);
-        const std::uint32_t w = static_cast<std::uint32_t>(
-            std::uint64_t{offscreen.width()} * h / std::max(offscreen.height(), 1u));
+        const std::uint32_t w = kGuestWidth * std::min(scale_, 2u);
         if (texture_off.width() == w && texture_off.height() == h && texture_off.sampled_view()) return true;
         texture_off.destroy();
         texture_off.readback = false;
@@ -607,7 +607,16 @@ struct Live {
         if (dream::render::add_background(decoder.frame(), pvr_.reg_block(), memory_.vram(),
                                           dream::mem::DcMemory::kVramSize))
             ++backgrounds;
-        for (auto* e : dream::host::extensions()) e->on_frame(decoder.frame());
+        // FB_W_SOF1 bit 24: the picture goes to texture memory, not to a display buffer (dreamcomp).
+        const bool to_texture = (pvr_.reg(0x060) & (1u << 24)) != 0;
+        dream::render::FramebufferInfo texture;
+        const bool texture_valid = to_texture && describe_texture(texture);
+        for (auto* e : dream::host::extensions()) {
+            if (!to_texture)
+                e->on_frame(decoder.frame());
+            else if (texture_valid)
+                e->on_texture_frame(decoder.frame(), static_cast<float>(texture.width));
+        }
         const dream::render::Frame& frame = decoder.frame();
         // PT_ALPHA_REF: the punch-through threshold the guest chose, which changes per scene.
         geometry.alpha_ref = static_cast<float>(pvr_.reg(0x11C) & 0xFFu) / 255.0f;
@@ -620,8 +629,6 @@ struct Live {
         // Palette memory is re-read every render but only invalidates the cache when it has
         // actually changed, which is rare; dropping it every frame would decode every texture
         // every frame.
-        // FB_W_SOF1 bit 24: the picture goes to texture memory, not to a display buffer (dreamcomp).
-        const bool to_texture = (pvr_.reg(0x060) & (1u << 24)) != 0;
         const bool use_second = dual && !second && !to_texture;
         auto& target = to_texture ? texture_off : use_second ? interp_off : offscreen;
         // Its picture waits for nothing else below, so let the display's finish first.
@@ -653,11 +660,10 @@ struct Live {
             // Not a picture of its own to show or to blend with the one before.
             renderer.set_text_control(pvr_.reg(0x0E4));
             const bool drawn = target.render(renderer, frame, geometry);
-            dream::render::FramebufferInfo info;
             if (drawn) {
                 strip_calls += renderer.strip_draw_calls;
                 ++rendered;
-                if (describe_target(info)) write_texture(info, target);
+                if (texture_valid) write_texture(texture, target);
             } else {
                 complete_draw(false, target);
             }
@@ -773,11 +779,9 @@ struct Live {
         }
         return dream::render::describe_write_framebuffer(pvr_.reg_block(), w, h, target);
     }
-    // A render to texture (dreamcomp): the guest is about to draw with this picture, so it is the one
-    // kind of render that is always written to video memory. Only these are read back from the GPU:
-    // Project Justice does it for one frame per fade. The address is unambiguous here, unlike the
-    // display buffers --framebuffer-writeback is about.
-    void write_texture(dream::render::FramebufferInfo info, dream::render::vk::Offscreen& target) {
+    // The same for a render to texture (dreamcomp): the part of the clip rectangle that is a picture.
+    bool describe_texture(dream::render::FramebufferInfo& info) const {
+        if (!describe_target(info)) return false;
         // The clip rectangle may be larger than the picture (Project Justice: 1024x512 with a stride of
         // 640 pixels); rows never overlap, and there is no more than one screen of it.
         const std::uint32_t stride = (pvr_.reg(0x04C) & 0x1FFu) * 8u / bytes_per_written_pixel(info);
@@ -785,6 +789,13 @@ struct Live {
         if (stride) info.width = std::min(info.width, stride);
         info.height = std::min(info.height, kGuestHeight);
         info.modulus = stride > info.width ? stride - info.width : 0u;
+        return true;
+    }
+    // A render to texture (dreamcomp): the guest is about to draw with this picture, so it is the one
+    // kind of render that is always written to video memory. Only these are read back from the GPU:
+    // Project Justice does it for one frame per fade. The address is unambiguous here, unlike the
+    // display buffers --framebuffer-writeback is about.
+    void write_texture(const dream::render::FramebufferInfo& info, dream::render::vk::Offscreen& target) {
         // The render covers the 640x480 screen at the chosen resolution. The GPU averages it down to the
         // texels, so a title may do this every frame at any resolution (Crazy Taxi's end credits).
         const std::uint32_t* src = target.pixels_scaled(kGuestWidth, kGuestHeight);

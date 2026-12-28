@@ -1,6 +1,14 @@
 Crazy Taxi (Dreamcast) as a native Windows and Linux program. No game code or data is included.
 
-**New in 1.0.4**
+**New in 1.0.5**
+
+- **Fixed: the replays in the end credits showing everything several times, side by side**, in widescreen and ultrawide ([#4](https://github.com/Mcm190/CrazyTaxiRecomp/issues/4)). The motion blur blends each picture with the one before, and that one was drawn narrower and off to the side. The replays were also squeezed. Both now look as they do in 4:3, with only the game's own motion blur.
+
+![The same moment of the credits in 1.0.4, with the taxi repeated sideways, and in 1.0.5](https://raw.githubusercontent.com/Mcm190/CrazyTaxiRecomp/v1.0.5/docs/images/credits-before-after.jpg)
+
+*The same moment in 1.0.4 and in 1.0.5, both in 16:9.*
+
+**From 1.0.4**
 
 - **Fixed: the end credits stuttering at a few frames per second, or seeming to freeze** ([#3](https://github.com/Mcm190/CrazyTaxiRecomp/issues/3)). The replays shown next to the credits are blended with their own previous pictures, and copying each of those back from the graphics card was far too slow, more so at higher resolutions. The credits now run at full speed.
 - **Fixed: the replays in the credits flashing over the whole screen** with 2x or 3x draw distance.
@@ -21,7 +29,7 @@ Updating from an older version: your settings and saves are kept. The launcher b
 
 **You need your own dump of exactly this disc: Crazy Taxi (USA) for Dreamcast, MK-51035, V1.004**, as `.cue`, `.gdi`, `.chd` or `.cdi`. Other regions and versions do not work; the launcher checks and tells you.
 
-- **Windows:** unzip `CrazyTaxiRecomp-1.0.4-windows-x64.zip` and run `CrazyTaxiRecomp.exe`.
+- **Windows:** unzip `CrazyTaxiRecomp-1.0.5-windows-x64.zip` and run `CrazyTaxiRecomp.exe`.
 - **Linux:** `chmod +x` the AppImage and run it.
 
 Choose your disc image in the launcher. It builds the game from it once: about 40 seconds on a 16-thread PC, longer on slower ones. It needs 1.5 GB of free space and a graphics card with Vulkan.

@@ -636,6 +636,15 @@ public:
         hud_snapshot_ready_ = true;
     }
 
+    // A render to texture (Crazy Taxi's end credits: the replay, blended with its last pictures). The
+    // title draws with it as 2D, which keeps its 4:3 proportions, so the picture in it must as well.
+    void on_texture_frame(dream::render::Frame& frame, float width) override {
+        if (sharp_2d_)
+            sharpened_ += sharpen_2d(frame);
+        if (g_port && g_port->widescreen && widescreen())
+            hud::unwiden_texture(frame, target_aspect(), width, g_port->hud.is_2d);
+    }
+
     // --- HUD overrides (game thread) ---
     void load_hud_overrides() {
         hud_port_overrides_.items.clear();
