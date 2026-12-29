@@ -1,4 +1,4 @@
-# Crazy Taxi Recompiled
+# Crazy Taxi Recompiled 
 
 A static recompilation of **Crazy Taxi** (Sega, Dreamcast, 2000) for Windows and Linux. The game's SH-4 code is translated to C++ and compiled for your PC, on your PC, from your own disc.
 
