@@ -1,5 +1,6 @@
 // Recomp Achievements (lib/recomp_achievements): RecompLauncher sends the list (tools/achievements.json) and the
-// rules are checked against the game's memory once per frame. Outside the launcher this does nothing.
+// rules are checked against the game's memory once per frame. Outside the launcher this does nothing. The same library
+// also has RetroAchievements, which is separate and needs no launcher: retroachievements.cpp.
 #include "achievements.h"
 
 #include <cstdint>
@@ -12,6 +13,7 @@
 #include "dream/runtime/memory.h"
 #include "dream/runtime/system.h"
 #include "dreamcomp/settings.h"
+#include "retroachievements.h"
 #include "rl_achievements.h"
 
 namespace {
@@ -33,6 +35,7 @@ void ct::achievements_start(dream::System& sys, dreamcomp::Settings& settings) {
     rl_ach_init("dc", read_ram, &sys);
     std::atexit(rl_ach_shutdown);
     if (!settings.get("mods").empty()) rl_ach_casual("mods");
+    retroachievements_start(settings);
 #ifndef CT_GAME_LIBRARY
     // Development: CT_ACH_TEST=tools/achievements.json checks the list without the launcher.
     if (const char* e = std::getenv("CT_ACH_TEST")) {
@@ -48,4 +51,5 @@ void ct::achievements_start(dream::System& sys, dreamcomp::Settings& settings) {
 void ct::achievements_vblank(dream::System&) {
     ++g_vblank;
     rl_ach_frame();
+    retroachievements_vblank();
 }

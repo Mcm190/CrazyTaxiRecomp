@@ -905,12 +905,13 @@ struct Live {
         const bool overlay_up = overlay_open();
         // An open overlay owns the keyboard and pads; the game keeps running with them released.
         window.set_game_input_blocked(overlay_up);
+        const int notice = overlay_up ? 0 : overlay_notice();
         // The same offscreen image is still on the compositor. Keep the
         // vblank, input and audio clocks running but avoid another acquire
         // and submission. Refresh at least every third tick for surface
         // changes even if the game stops drawing entirely.
         const bool reusable = reuse_direct && renderer_frame && !offscreen.readback && !interpolate &&
-            !overlay_up && !menu.is_open() && !show_fps && screenshot_at.empty() && !capture_at;
+            !overlay_up && !notice && !menu.is_open() && !show_fps && screenshot_at.empty() && !capture_at;
         const bool inspection = reusable && (window.pressed(dream::render::vk::Control::ToggleFps) ||
             window.pressed(dream::render::vk::Control::Screenshot) ||
             window.pressed(dream::render::vk::Control::Capture));
@@ -945,6 +946,7 @@ struct Live {
                 interp_presenter.draw_view(icmd, interp_off.sampled_view(), interp_off.width(),
                                     interp_off.height(), window.extent());
                 if (show_fps) counter_presenter.draw(icmd, window.extent());
+                if (notice && notice_drawn) overlay_presenter.draw(icmd, window.extent());
                 vkCmdEndRenderPass(icmd);
                 if (!window.end_frame(iimage))
                     window.recreate_swapchain();
@@ -969,10 +971,10 @@ struct Live {
         // so it does not force the frame back to the CPU.
         const std::uint32_t* overlay_px = nullptr;
         bool overlay_changed = false;
-        if (overlay_up) {
+        if (overlay_up || notice) {
             const VkExtent2D ext = window.extent();
             for (auto* e : overlays)
-                if (e->overlay_open() &&
+                if ((notice ? e->overlay_notice() != 0 : e->overlay_open()) &&
                     (overlay_px = e->overlay_image(ext.width, ext.height, overlay_changed)))
                     break;
             if (overlay_px && (overlay_changed || overlay_w != ext.width ||
@@ -982,7 +984,8 @@ struct Live {
                 overlay_dirty = true;
             }
         }
-        const bool cpu_overlay = overlay_up && !overlay_px;
+        const bool cpu_overlay = (overlay_up && !overlay_px) || notice == 2;
+        notice_drawn = notice && overlay_px;  // the in-between frame repeats it
         const bool gpu_counter = show_fps && !menu.is_open() && !overlay_up;
         if (gpu_counter) upload_counter(cmd);
         const bool direct =
@@ -1005,7 +1008,7 @@ struct Live {
             if (show_fps)
                 draw_counter(px, shown.width, shown.height);
             for (auto* e : overlays)
-                if (e->overlay_open())
+                if (e->overlay_open() || (notice && e->overlay_notice()))
                     e->draw_overlay(px, shown.width, shown.height, window.extent().width,
                                     window.extent().height);
             if (menu.is_open())
@@ -1534,6 +1537,12 @@ struct Live {
                 return true;
         return false;
     }
+    int overlay_notice() const {
+        for (auto* e : overlays)
+            if (const int n = e->overlay_notice()) return n;
+        return 0;
+    }
+    bool notice_drawn = false;
     // Where a change is written back. Empty means this run only: --bindings was pointed nowhere
     // usable, or SDL could not name a settings directory on this host.
     std::string bindings_path;

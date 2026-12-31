@@ -55,6 +55,7 @@ fullscreen rebuilds the render target at the new shape once the window has held 
 (`Core::follow_window`, `HostControls::set_render_aspect`). There is no stretch or crop mode any
 more. Older settings values read as: `4:3` -> original, any other ratio -> expanded.
 | Sound | Master volume, Loud sounds (Original = the console's hard clipping / Softened = `--soft-clip`) | live |
+| Achievements | Only with `PortInfo::achievements` (`dreamcomp/achievements.h`): in game a sign-in form, then the list with progress and Sign out; in the launcher a pointer to the game | at once |
 | Mods | Texture pack, Open texture folder, Dump textures, mods list (on/off, ▲▼ order, first wins), Open mods folder | next start |
 
 Option rows copy RecompFrontend's radio rows: the name, then every choice in a row; the selected
@@ -144,7 +145,7 @@ over 20 ms 48 -> 4 after moving RmlUi off the game thread (the rest: first open,
 | Variable | Where | Effect |
 |---|---|---|
 | `DREAMCOMP_LAUNCHER_KEYS="down,enter,pad:a,click:<id>,drop:<file>,shot:<png>,..."` | launcher window | scripted input through the real handlers, 150 ms apart; quits 1.5 s after the last |
-| `DREAMCOMP_OVERLAY_KEYS="@FRAME,esc,wait,shot:<png>,pad:rb,click:<id>,drag:<id>:<dx>:<dy>,space,..."` | in game | from guest frame FRAME, pushes SDL events into the window's queue (same path as real input); `shot:` writes the composited frame; `select:<id>:<value>` sets a dropdown as if chosen (HUD list `sel-N`); keys include `f1`, `f2`; `drag:` presses 20 px inside the element's top-left corner and releases dx, dy context pixels away (the HUD editor's panel: `drag:panel:600:-250`). Note: a `shot:` right after a click once showed a different 3D frame than later shots of the same pause (test path only; unexplained) |
+| `DREAMCOMP_OVERLAY_KEYS="@FRAME,esc,wait,shot:<png>,pad:rb,click:<id>,drag:<id>:<dx>:<dy>,space,..."` | in game | from guest frame FRAME, pushes SDL events into the window's queue (same path as real input); `shot:` writes the composited frame; `select:<id>:<value>` sets a dropdown as if chosen (HUD list `sel-N`); keys include `f1`, `f2`; `type:<text>` types into the open field; `drag:` presses 20 px inside the element's top-left corner and releases dx, dy context pixels away (the HUD editor's panel: `drag:panel:600:-250`). Note: a `shot:` right after a click once showed a different 3D frame than later shots of the same pause (test path only; unexplained) |
 | `DREAMCOMP_LAUNCHER_DRAFT="scale=4;mods=a,b"`, `DREAMCOMP_LAUNCHER_PADS="Name;Name"`, `DREAMCOMP_LAUNCHER_FOCUS=<id>` | screenshots | unapplied values, stand-in pads, focus |
 | `DREAMCOMP_OVERLAY_PROFILE=1` | in game | composite / render times every 2 s |
 

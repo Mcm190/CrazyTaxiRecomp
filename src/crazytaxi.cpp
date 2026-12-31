@@ -19,6 +19,7 @@
 #include "devtools.h"
 #include "drawdistance.h"
 #include "achievements.h"
+#include "retroachievements.h"
 #include "widescreen.h"
 #ifdef CT_GAME_LIBRARY
 #include "builder.h"
@@ -91,7 +92,7 @@ dreamcomp::PrepareStatus prepare_status() {
     return s;
 }
 
-void load_game_code(std::vector<std::string>&) {
+void load_game_code() {
     std::string error;
     const auto lib = builder().library();
     if (ct::gamelib::load(lib, error)) return;
@@ -183,6 +184,14 @@ void early_args(std::vector<std::string>& args, const fs::path& exe_dir) {
 #endif
 }
 
+void before_start(std::vector<std::string>& args) {
+    for (std::size_t i = 1; i + 1 < args.size(); ++i)
+        if (args[i] == "--disc") ct::retroachievements_disc(args[i + 1]);
+#ifdef CT_GAME_LIBRARY
+    load_game_code();
+#endif
+}
+
 const dreamcomp::PortInfo kInfo = [] {
     dreamcomp::PortInfo p;
     p.id = kId;
@@ -193,6 +202,8 @@ const dreamcomp::PortInfo kInfo = [] {
     p.draw_distance = true;
     p.widescreen = ct::set_aspect;
     p.on_start = ct::achievements_start;
+    p.achievements = &ct::kRetroAchievements;
+    p.prepare_launch = before_start;
     p.on_vblank = [](dream::System& sys, dreamcomp::Settings& settings) {
         ct::set_draw_distance(settings.get_int("draw_distance", 1));
 #ifndef CT_GAME_LIBRARY
@@ -210,7 +221,6 @@ const dreamcomp::PortInfo kInfo = [] {
     p.prepare_needed = prepare_needed;
     p.prepare_start = prepare_start;
     p.prepare_status = prepare_status;
-    p.prepare_launch = load_game_code;
 #endif
     return p;
 }();

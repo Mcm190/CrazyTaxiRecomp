@@ -3,7 +3,7 @@
 //   launcher   (Pregame only) backdrop, title, a centred list: Load Game / Start Game, Controls,
 //              Settings, Mods, Quit; version bottom-left
 //   panel      the settings panel: a large centred modal with tabs along the top (General,
-//              Controls, Graphics, Sound, Mods), an X close button, option rows on the left and a
+//              Controls, Graphics, Sound, Mods, and Achievements for a port that has them), an X close button, option rows on the left and a
 //              description pane on the right, prompts and Apply at the bottom
 //
 // Pregame shows both in the launcher's own window (launcher.cpp); InGame shows only the panel,
@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "dream/render/input.h"
+#include "dreamcomp/achievements.h"
 #include "dream/translator/config/game_config.h"
 #include "launcher_model.h"
 
@@ -47,6 +48,8 @@ struct UiHost {
     // rewrote it, a call to make the running game use it.
     std::function<std::string()> bindings_path;
     std::function<void()> bindings_changed;
+    // InGame: a text field is open (1 a name, 2 a password) or closed (0); what is typed goes to typed().
+    std::function<void(int)> type_text;
 };
 
 struct UiConfig {
@@ -64,9 +67,9 @@ public:
 
     bool load(Rml::Context* ctx, std::string* error);
 
-    // Screens: "launcher", "settings/<tab>" (general, controls, graphics, sound, mods).
+    // Screens: "launcher", "settings/<tab>" (general, controls, graphics, sound, mods, achievements).
     void show(const std::string& screen);
-    static std::vector<std::string> all_screens();
+    std::vector<std::string> all_screens() const;
     std::string screen_name() const;
     void open_panel(const std::string& tab = {});  // empty: the last tab used
     // The page itself, hidden while the HUD editor (F1) shares the overlay.
@@ -75,6 +78,8 @@ public:
 
     using MouseMap = std::function<bool(float wx, float wy, float& cx, float& cy)>;
     bool handle(const SDL_Event& ev, const MouseMap& map);
+    // While a text field is open: a key press, or a text event with its text.
+    void typed(const SDL_Event& ev, const std::string& text);
     void tick();
     bool dirty() const noexcept { return dirty_; }
     bool take_redraw() {
@@ -111,6 +116,10 @@ private:
     std::string tab_graphics();
     std::string tab_sound();
     std::string tab_mods();
+    std::string tab_achievements();
+    int tab_count() const;
+    void edit_field(int field);  // 0 user name, 1 password, -1 none
+    void sign_in();
     std::string row_cycle(const std::string& key, const std::string& name, const std::string& value,
                           const std::string& help, bool live);
     // RecompFrontend's option row: the name, then every choice in a row; the selected one white
@@ -204,6 +213,11 @@ private:
     Rml::Input::KeyIdentifier held_ = Rml::Input::KI_UNKNOWN;
     std::uint64_t repeat_at_ = 0;
     int stick_x_ = 0, stick_y_ = 0;
+
+    AchievementStatus ach_;
+    std::uint64_t ach_next_ = 0;
+    int field_ = -1;
+    std::string field_text_[2];  // never written anywhere; the password goes once it has been used
 
     std::string toast_;
     std::uint64_t toast_until_ = 0;

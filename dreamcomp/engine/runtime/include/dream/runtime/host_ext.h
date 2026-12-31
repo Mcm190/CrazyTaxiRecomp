@@ -96,6 +96,9 @@ public:
         return false;
     }
     virtual bool overlay_open() { return false; }
+    // dreamcomp: something to show over the game that takes no input and stops nothing (a notice).
+    // 1: overlay_image() has it; 2: it wants the frame itself, through draw_overlay().
+    virtual int overlay_notice() { return 0; }
     // dreamcomp: true holds the guest at its next vblank until it turns false again -- the clock,
     // sound and game logic stop. Meanwhile the last display list is drawn again every pass (so
     // on_frame() changes show on the still picture), the window keeps presenting, and

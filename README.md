@@ -47,6 +47,10 @@ Pressing both sticks in (L3 + R3) opens the PC options at any time:
 
 ![Graphics options over the game: resolution, aspect ratio, window mode, frame rate, FPS counter](docs/images/options-graphics.jpg)
 
+Signing in to RetroAchievements, for those who want it:
+
+![The Achievements tab with the sign-in form](docs/images/options-achievements.jpg)
+
 The city can be drawn two or three times as far away:
 
 ![The same street at the original draw distance and at 3x](docs/images/draw-distance.jpg)
@@ -83,12 +87,14 @@ The game's own menus:
 - A small FPS counter.
 - On Windows, the picture can go to the screen through Vulkan or DirectX 12. The game is drawn with Vulkan either way.
 - Controller profiles, rumble and keyboard. Memory card saves.
+- Optional [RetroAchievements](https://retroachievements.org) in casual mode: sign in on the Achievements tab of the PC options. Without that the game does not contact them.
 - For [RecompLauncher](recomplauncher.json): one-step setup, the settings above, and the twelve achievements of the Xbox 360 version.
 
 ## Known issues
 
 - The Windows version has been tested with the real game in Proton, with both Vulkan and DirectX 12, but not yet on a real Windows PC. There, CI runs only the setup step, with a small stand-in program.
 - The setup file and achievements have not been tried inside RecompLauncher itself. The achievements' rules were checked by forcing earnings and a Crazy Box clear in the game's memory. The S-license and Crazy Box finale ones have not been earned by real play.
+- RetroAchievements were tested against a stand-in server ([tools/ra_test_server.py](tools/ra_test_server.py)), not yet with a real account. They pause while mods are on.
 - Testing so far is mostly scripted driving in all three modes, over an hour and a half of game time. Not every Crazy Box stage has been played.
 - In widescreen, the picture behind some 2D screens (pause, Crazy Box's "try again?") goes back to 4:3 while they are up.
 

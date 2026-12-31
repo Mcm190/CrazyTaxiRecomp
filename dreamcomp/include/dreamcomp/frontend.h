@@ -16,6 +16,7 @@ namespace dreamcomp {
 
 class Settings;
 struct PortInfo;
+struct Notice;
 
 // The port's own version, shown in the launcher. dreamcomp_add_port() generates a source file that
 // calls this from a static initialiser with the port project's VERSION. Defined in core.cpp.
@@ -96,6 +97,11 @@ public:
     // over the game on the GPU. `changed`: it was redrawn since the last call. Null while closed
     // (or while a test screenshot of the composited frame is pending: draw() takes that one).
     const std::uint32_t* render_window(unsigned view_w, unsigned view_h, bool& changed);
+    // A card over the game (dreamcomp/achievements.h). Any thread.
+    void notice(const Notice& n);
+    // Cards are up while the menu is closed. 1: render_window() has them; 2: a test screenshot is
+    // pending, which draw() takes.
+    int notices_up() const;
     // Each vblank: runs what the menu asked of the game, and times the test script
     // (DREAMCOMP_OVERLAY_KEYS).
     void on_vblank(std::uint64_t frame);

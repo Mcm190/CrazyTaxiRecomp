@@ -462,7 +462,7 @@ public:
         if (!ctx_.tab.empty())
             screens.push_back(ctx_.tab);
         else
-            screens = MenuUi::all_screens();
+            screens = ui_->all_screens();
         const char* focus_env = std::getenv("DREAMCOMP_LAUNCHER_FOCUS");
         for (const auto& sc : screens) {
             ui_->show(sc);

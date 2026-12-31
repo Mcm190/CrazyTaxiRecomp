@@ -25,8 +25,9 @@ constexpr const char* kTabs[][2] = {{"general", "General"},
                                     {"controls", "Controls"},
                                     {"graphics", "Graphics"},
                                     {"sound", "Sound"},
-                                    {"mods", "Mods"}};
-constexpr int kTabCount = 5;
+                                    {"mods", "Mods"},
+                                    {"achievements", "Achievements"}};
+constexpr int kTabCount = 6, kAchievementsTab = 5;
 
 // PromptFont code points, the same table RecompFrontend uses (recompinput/src/input_types.cpp):
 // Xbox-style face buttons, whatever the pad.
@@ -363,9 +364,11 @@ bool MenuUi::load(Rml::Context* ctx, std::string* error) {
     return true;
 }
 
-std::vector<std::string> MenuUi::all_screens() {
+int MenuUi::tab_count() const { return cfg_.port && cfg_.port->achievements ? kTabCount : kTabCount - 1; }
+
+std::vector<std::string> MenuUi::all_screens() const {
     std::vector<std::string> out{"launcher"};
-    for (const auto& t : kTabs) out.push_back(std::string("settings/") + t[0]);
+    for (int i = 0; i < tab_count(); ++i) out.push_back(std::string("settings/") + kTabs[i][0]);
     return out;
 }
 
@@ -386,7 +389,7 @@ void MenuUi::show(const std::string& screen) {
 }
 
 void MenuUi::open_panel(const std::string& tab) {
-    for (int i = 0; i < kTabCount; ++i)
+    for (int i = 0; i < tab_count(); ++i)
         if (tab == kTabs[i][0])
             tab_ = i;
     if (!panel_ && mode_ == Mode::Pregame)
@@ -406,6 +409,7 @@ void MenuUi::close_panel() {
         modal_open_ = false;
         dirty_ = true;
     }
+    edit_field(-1);
     if (mode_ == Mode::InGame) {
         if (host_.close_panel)
             host_.close_panel();
@@ -1122,10 +1126,111 @@ std::string MenuUi::tab_mods() {
     return s;
 }
 
+// Signing in needs the running game, so the launcher only says where to do it.
+std::string MenuUi::tab_achievements() {
+    const AchievementService& a = *cfg_.port->achievements;
+    const std::string name = esc(a.name);
+    using State = AchievementStatus::State;
+    std::string s;
+    const auto note = [&](const std::string& rml, const char* cls = "") {
+        s += std::string("<div class=\"pnote ") + cls + "\">" + rml + "</div>";
+    };
+    if (mode_ != Mode::InGame) {
+        s += row_button("r-ach", "ach-site", "No account yet?", "Open website", a.about);
+        note("Sign in here while the game runs: press Esc, or both sticks in (L3 + R3), and open this tab. "
+             "Once is enough.");
+    } else if (ach_.state == State::Off) {
+        s += row_button("r-ach", "", name, "", a.about, false);
+        note(name + " is not available: it could not be started on this system.");
+    } else if (ach_.state == State::SignedIn) {
+        s += row_button("r-ach", "ach-out", "Signed in as " + ach_.user, "Sign out", a.about);
+        note(esc(ach_.summary));
+        for (std::size_t i = 0; i < ach_.list.size(); ++i) {
+            const auto& e = ach_.list[i];
+            const std::string id = "ach-" + std::to_string(i);
+            descs_[id] = {e.title, esc(e.description) + "<br/><br/>" + std::to_string(e.points) +
+                                       (e.points == 1 ? " point" : " points") +
+                                       (e.progress.empty() ? "" : "<br/>Progress: " + esc(e.progress)) +
+                                       (e.unlocked ? "<br/>Unlocked" : ""), true};
+            s += "<div id=\"" + id + "\" class=\"prow focusable ach" + (e.unlocked ? " have" : "") +
+                 "\"><div class=\"plabel\">" + esc(e.title) + "</div><div class=\"pvalue\"><div>" +
+                 (e.unlocked ? std::string(kCheck) : esc(e.progress)) + "</div></div><span class=\"pend\"></span></div>";
+        }
+    } else if (ach_.state == State::SigningIn) {
+        s += row_button("r-ach", "ach-out", "Signing in" + std::string(kEllipsis), "Cancel", a.about);
+    } else {
+        const char* const labels[] = {"User name", "Password"};
+        for (int i = 0; i < 2; ++i) {
+            const std::string id = "ach-f" + std::to_string(i);
+            const std::string& text = field_text_[i];
+            const auto length = static_cast<std::size_t>(
+                std::count_if(text.begin(), text.end(), [](char c) { return (c & 0xC0) != 0x80; }));
+            std::string shown = text;
+            if (i == 1) {
+                shown.clear();
+                for (std::size_t n = 0; n < std::min<std::size_t>(length, 24); ++n) shown += "\xE2\x80\xA2";
+            }
+            descs_[id] = {labels[i], a.about, true};
+            s += "<div id=\"" + id + "\" class=\"prow focusable\" act=\"ach-edit:" + std::to_string(i) +
+                 "\"><div class=\"plabel\">" + labels[i] + "</div><div class=\"pvalue\"><div class=\"field" +
+                 (field_ == i ? " typing" : "") + "\">" + esc(shown) + (field_ == i ? "|" : "") +
+                 "</div></div><span class=\"pend\"></span></div>";
+        }
+        s += row_button("r-ach", "ach-in", "Sign in to " + std::string(a.name), "Sign in", a.about);
+        s += row_button("r-ach-new", "ach-site", "No account yet?", "Open website", a.about);
+        if (!ach_.error.empty()) note(esc(ach_.error), "bad");
+        else note(field_ >= 0 ? "Type, then press Enter. Esc stops." : "Choose a field to type in it.");
+    }
+    note(esc(a.credit));
+    return s;
+}
+
+void MenuUi::edit_field(int field) {
+    if (field == field_) return;
+    field_ = field;
+    if (host_.type_text) host_.type_text(field + 1);
+    if (field >= 0) want_focus_ = "ach-f" + std::to_string(field);
+    dirty_ = true;
+}
+
+void MenuUi::sign_in() {
+    edit_field(-1);
+    cfg_.port->achievements->sign_in(field_text_[0], field_text_[1]);
+    field_text_[1].assign(field_text_[1].size(), '\0');
+    field_text_[1].clear();
+    ach_next_ = 0;
+    want_focus_ = "r-ach";
+    dirty_ = true;
+}
+
+void MenuUi::typed(const SDL_Event& ev, const std::string& text) {
+    if (field_ < 0) return;
+    std::string& t = field_text_[field_];
+    dirty_ = true;
+    if (ev.type == SDL_EVENT_TEXT_INPUT) {
+        for (char c : text)  // a pasted line may end in a line break
+            if (static_cast<unsigned char>(c) >= 0x20 && c != 0x7F && t.size() < 128) t += c;
+        return;
+    }
+    switch (ev.key.key) {
+    case SDLK_ESCAPE: edit_field(-1); break;
+    case SDLK_BACKSPACE:
+        while (!t.empty() && (t.back() & 0xC0) == 0x80) t.pop_back();
+        if (!t.empty()) t.pop_back();
+        break;
+    case SDLK_TAB: case SDLK_UP: case SDLK_DOWN: edit_field(1 - field_); break;
+    case SDLK_RETURN: case SDLK_KP_ENTER:
+        if (field_ == 0) edit_field(1);
+        else sign_in();
+        break;
+    default: break;
+    }
+}
+
 std::string MenuUi::page_panel() {
     descs_.clear();
     std::string s = "<div id=\"shade\"></div><div id=\"panel\"><div id=\"ptabs\">";
-    for (int i = 0; i < kTabCount; ++i)
+    for (int i = 0; i < tab_count(); ++i)
         s += std::string("<div id=\"tab-") + kTabs[i][0] + "\" class=\"ptab focusable" +
              (i == tab_ ? " active" : "") + "\" act=\"tab:" + std::to_string(i) + "\">" +
              kTabs[i][1] + "</div>";
@@ -1139,6 +1244,7 @@ std::string MenuUi::page_panel() {
     case 1: s += tab_controls(); break;
     case 2: s += tab_graphics(); break;
     case 3: s += tab_sound(); break;
+    case kAchievementsTab: s += tab_achievements(); break;
     default: s += tab_mods(); break;
     }
     s += "</div><div id=\"pdesc\"><div id=\"pdesc-title\"></div><div id=\"pdesc-text\"></div><div "
@@ -1158,7 +1264,7 @@ std::string MenuUi::page_panel() {
     else if (draft_.any_pending())
         s += "\xE2\x97\x8F  Not applied yet";
     s += "</div>";
-    if (tab_has_settings(tab_))
+    if (tab_ != kAchievementsTab && tab_has_settings(tab_))
         s += std::string("<div id=\"btn-apply\" class=\"button focusable") +
              (draft_.any_pending() ? " attention" : "") + "\" act=\"apply\">Apply</div>";
     s += "</div></div>";
@@ -1257,7 +1363,8 @@ void MenuUi::rebuild() {
 void MenuUi::set_tab(int t) {
     if (!panel_)
         return;
-    tab_ = (t % kTabCount + kTabCount) % kTabCount;
+    edit_field(-1);
+    tab_ = (t % tab_count() + tab_count()) % tab_count();
     Rml::Element* f = focused();
     if (f && f->GetId().rfind("tab-", 0) == 0)
         want_focus_ = std::string("tab-") + kTabs[tab_][0];
@@ -1409,7 +1516,8 @@ void MenuUi::run_act(const std::string& act, Rml::Event* ev) {
         want_focus_ = "modal-cancel";
         dirty_ = true;
     } else if (kind == "tab") {
-        tab_ = std::clamp(std::atoi(arg.c_str()), 0, kTabCount - 1);
+        edit_field(-1);
+        tab_ = std::clamp(std::atoi(arg.c_str()), 0, tab_count() - 1);
         want_focus_ = std::string("tab-") + kTabs[tab_][0];
         dirty_ = true;
     } else if (kind == "set") {
@@ -1444,6 +1552,15 @@ void MenuUi::run_act(const std::string& act, Rml::Event* ev) {
         }
     } else if (kind == "mod" || kind == "modup" || kind == "moddown") {
         mod_action(kind, arg);
+    } else if (kind == "ach-edit") {
+        edit_field(std::atoi(arg.c_str()));
+    } else if (kind == "ach-in") {
+        sign_in();
+    } else if (kind == "ach-out") {
+        cfg_.port->achievements->sign_out();
+        ach_next_ = 0;
+    } else if (kind == "ach-site") {
+        SDL_OpenURL(cfg_.port->achievements->signup_url);
     } else if (kind == "open-textures") {
         open_folder(texture_pack_dir(draft_.get("texture_pack"), config_dir_));
     } else if (kind == "open-mods") {
@@ -1702,6 +1819,14 @@ bool MenuUi::handle(const SDL_Event& ev, const MouseMap& map) {
         return false;
     if (capture_.active && capture_event(ev))
         return true;
+    if (field_ >= 0) {  // the keys go to typed()
+        if (ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_TEXT_INPUT)
+            return true;
+        if (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN || ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
+            edit_field(-1);
+        if (ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && ev.gbutton.button == SDL_GAMEPAD_BUTTON_EAST)
+            return true;
+    }
     switch (ev.type) {
     case SDL_EVENT_KEY_DOWN: {
         const SDL_Keycode k = ev.key.key;
@@ -1815,6 +1940,14 @@ void MenuUi::tick() {
     if (!toast_.empty() && SDL_GetTicks() >= toast_until_) {
         toast_.clear();
         dirty_ = true;
+    }
+    if (panel_ && tab_ == kAchievementsTab && mode_ == Mode::InGame && SDL_GetTicks() >= ach_next_) {
+        ach_next_ = SDL_GetTicks() + 200;
+        AchievementStatus now = cfg_.port->achievements->status();
+        if (now.revision != ach_.revision) {
+            ach_ = std::move(now);
+            dirty_ = true;
+        }
     }
     if (dirty_)
         rebuild();

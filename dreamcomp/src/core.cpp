@@ -32,6 +32,7 @@
 #include "dream/render/display_list.h"
 #include "dream/runtime/host_ext.h"
 #include "dream/runtime/system.h"
+#include "dreamcomp/achievements.h"
 #include "dreamcomp/port.h"
 #include "dreamcomp/hud.h"
 #include "dreamcomp/sharp2d.h"
@@ -831,6 +832,11 @@ public:
         return nullptr;
     }
 
+    int overlay_notice() override { return overlay_ ? overlay_->notices_up() : 0; }
+    void notice(const Notice& n) {
+        if (overlay_) overlay_->notice(n);
+    }
+
     void draw_overlay(std::uint32_t* rgba, unsigned w, unsigned h, unsigned vw,
                       unsigned vh) override {
         if (overlay_)
@@ -954,6 +960,13 @@ bool port_icon(const unsigned char** png, std::size_t* size) {
     return true;
 }
 Settings& settings() { return g_settings; }
+void show_notice(const Notice& n) {
+#ifdef DREAMCOMP_WITH_FRONTEND
+    g_core.notice(n);
+#else
+    (void)n;
+#endif
+}
 #ifdef __ANDROID__
 void apply_android_settings() { g_core.apply_live(); }
 #endif

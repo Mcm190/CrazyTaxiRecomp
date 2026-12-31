@@ -25,6 +25,7 @@ class System;
 namespace dreamcomp {
 
 class Settings;
+struct AchievementService;
 
 // How far a port's own setup step is (PortInfo::prepare_status).
 struct PrepareStatus {
@@ -60,6 +61,9 @@ struct PortInfo {
 
     // The port reads the setting `draw_distance` (1, 2 or 3 times the original): shows the option.
     bool draw_distance = false;
+
+    // The Achievements tab (dreamcomp/achievements.h); null: no tab.
+    const AchievementService* achievements = nullptr;
 
     // Widescreen. Called every vblank on the guest thread with the target aspect ratio (4/3 means
     // off: restore the original), so it can re-assert values the game recomputes. `anamorphic`

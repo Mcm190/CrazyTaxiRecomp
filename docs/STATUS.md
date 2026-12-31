@@ -1,6 +1,6 @@
 # Status
 
-Version 1.0.5. Every game run below was in a window, with the real disc.
+Version 1.1.0. Every game run below was in a window, with the real disc.
 
 | What | Checked |
 |---|---|
@@ -31,4 +31,10 @@ credits at 16:9 now differ from the same ones at 4:3 by 0.06% on average at most
 identical between the two versions. Also looked at in 21:9, in 32:9, with 120 fps, and at the player's settings (5x, 3x draw distance)
 from start to end.
 
-Not checked: RecompLauncher itself, a real Windows PC with the real game, most Crazy Box stages, a real display faster than 60 Hz.
+RetroAchievements (1.1.0, player request), against `tools/ra_test_server.py`: a wrong password, signing in and out, the
+next start's automatic sign-in, a start without the server, unlocks and progress sent as casual, and the notices at 1440p with
+120 fps, also while driving. The Windows build in GE-Proton11-20: signing in, unlocks and notices. The real site was only asked
+which game this disc is: 3399. Not signed in: no connection in 30 seconds of the title. Six runs of 30,000 frames of random
+driving with this version: no crash, no untranslated call, no unmapped access.
+
+Not checked: a real RetroAchievements account, RecompLauncher itself, a real Windows PC with the real game, most Crazy Box stages, a real display faster than 60 Hz.

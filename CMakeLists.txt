@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(crazytaxi_recomp VERSION 1.0.5 LANGUAGES C CXX)
+project(crazytaxi_recomp VERSION 1.1.0 LANGUAGES C CXX)
 
 # Crazy Taxi (Dreamcast) as a native PC port, built with dreamcomp (vendored in dreamcomp/).
 #
@@ -17,6 +17,6 @@ endif()
 set(DREAMCOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/dreamcomp" CACHE PATH "dreamcomp checkout")
 set(DREAM_TRANSLATE_SHARDS 96 CACHE STRING "Files the game code is split over (development build)")
 add_subdirectory(${DREAMCOMP_DIR} dreamcomp)
-set(RL_ACH_RETROACHIEVEMENTS OFF CACHE BOOL "" FORCE)
+set(RL_ACH_RETROACHIEVEMENTS ON CACHE BOOL "" FORCE)
 add_subdirectory(lib/recomp_achievements)
 add_subdirectory(game)

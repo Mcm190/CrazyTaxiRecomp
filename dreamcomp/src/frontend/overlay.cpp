@@ -34,6 +34,7 @@
 #include "frontend_common.h"
 #include "hud_editor.h"
 #include "menu_ui.h"
+#include "notices.h"
 #include "soft_render.h"
 
 namespace dreamcomp::frontend {
@@ -84,7 +85,46 @@ struct Image {
     DrawMode mode;
     unsigned w = 0, h = 0, x = 0, y = 0;  // where it sits in the frame (frame mode)
     std::uint64_t seq = 0;
+    bool menu = false;  // the menu or the HUD editor is on it, not only notices
 };
+
+// What the player types while the menu has a text field open. Taken from SDL as it arrives, on the
+// thread that pumps events, because a text event's string does not outlive the next pump.
+struct Typing {
+    struct Key {
+        SDL_Event ev{};
+        std::string text;
+    };
+    std::mutex m;
+    std::deque<Key> keys;
+    std::atomic<bool> on{false};
+    std::atomic<std::uint64_t> last{0};  // the newest event taken: the game's own poll sees it again
+};
+
+bool SDLCALL typing_watch(void* data, SDL_Event* ev) {
+    auto& t = *static_cast<Typing*>(data);
+    if (!t.on.load() || (ev->type != SDL_EVENT_KEY_DOWN && ev->type != SDL_EVENT_TEXT_INPUT))
+        return true;
+    Typing::Key k;
+    k.ev = *ev;
+    if (ev->type == SDL_EVENT_TEXT_INPUT) {
+        k.text = ev->text.text ? ev->text.text : "";
+        k.ev.text.text = nullptr;
+    }
+    std::lock_guard<std::mutex> lock(t.m);
+    if (t.keys.size() < 512) t.keys.push_back(std::move(k));
+    t.last = ev->common.timestamp;
+    return true;
+}
+
+SDL_Window* game_window() {
+    if (SDL_Window* w = SDL_GetKeyboardFocus()) return w;
+    int n = 0;
+    SDL_Window** list = SDL_GetWindows(&n);
+    SDL_Window* w = list && n > 0 ? list[0] : nullptr;
+    SDL_free(list);
+    return w;
+}
 
 bool consumed_while_open(const SDL_Event& ev) {
     switch (ev.type) {
@@ -125,6 +165,9 @@ struct Overlay::Impl {
     bool shot_pending = false;
     std::string pending_shot;
     std::atomic<bool> open{false};
+    std::deque<Notice> incoming;
+    std::atomic<bool> noticing{false};  // cards up, or about to be
+    std::shared_ptr<Typing> typing = std::make_shared<Typing>();
     bool icon_set = false;  // the port's icon put on the game window (first event naming it)
     std::atomic<bool> hud_mode{false};  // the HUD editor (F1) rather than the menu
     std::atomic<bool> hud_list{false};  // opened with F2: the list of elements with dropdowns
@@ -141,6 +184,8 @@ struct Overlay::Impl {
     std::unique_ptr<SoftRenderer> soft;
     std::unique_ptr<MenuUi> ui;
     std::unique_ptr<HudEditor> hud;
+    Notices notices;
+    bool ui_shown = true;
     Rml::Context* context = nullptr;
     unsigned fw = 0, fh = 0, vis_x = 0, vis_y = 0, vis_w = 0, vis_h = 0;
     float draw_w = 0, draw_h = 0, draw_x = 0, draw_y = 0;  // the frame's rectangle, window pixels
@@ -161,10 +206,12 @@ struct Overlay::Impl {
             script.erase(script.begin());
         }
         has_script = !script.empty();
+        SDL_AddEventWatch(typing_watch, typing.get());
         worker = std::thread([this] { run(); });
     }
 
     ~Impl() {
+        SDL_RemoveEventWatch(typing_watch, typing.get());
         {
             std::lock_guard<std::mutex> lock(q);
             stop = true;
@@ -202,7 +249,8 @@ struct Overlay::Impl {
         while (!stop) {
             // Awake often while there is something to animate or a script to step; otherwise
             // only when the game thread has news.
-            const bool busy = open.load() || (!script.empty() && !script_started) || script_started;
+            const bool busy = open.load() || (!script.empty() && !script_started) || script_started ||
+                              noticing.load();
             if (busy)
                 cv.wait_for(lock, std::chrono::milliseconds(15));
             else
@@ -213,11 +261,15 @@ struct Overlay::Impl {
             evs.swap(events);
             const bool do_open = want_open, do_hud = want_hud;
             want_open = want_hud = false;
+            std::deque<Notice> cards;
+            cards.swap(incoming);
             const DrawMode mode = want;
             const std::uint64_t frame = vblank_frame;
             lock.unlock();
             if (do_hud)
                 open_hud(hud_list.load());
+            if (!cards.empty() && init())
+                for (const Notice& n : cards) notices.add(n, SDL_GetTicks());
             work(evs, do_open, mode, frame);
             lock.lock();
         }
@@ -233,8 +285,23 @@ struct Overlay::Impl {
                         static_cast<unsigned long long>(frame));
         }
         step_script();
-        if (!open.load() || !ready || failed)
+        if (!ready || failed) {
+            noticing = false;
             return;
+        }
+        need_render |= notices.tick(SDL_GetTicks());
+        {
+            std::lock_guard<std::mutex> lock(q);
+            noticing = !notices.empty() || !incoming.empty();
+        }
+        if (!open.load()) {
+            show_ui(false);
+            if (typing->on.load()) type_text(0);
+            if (notices.empty())
+                return;
+        } else if (!hud_mode.load()) {
+            type_keys();
+        }
         for (const SDL_Event& ev : evs) {
             const unsigned wid = ev.type == SDL_EVENT_MOUSE_MOTION ? ev.motion.windowID : 0;
             auto mouse = [this, wid](float x, float y, float& cx, float& cy) {
@@ -262,10 +329,11 @@ struct Overlay::Impl {
             need_render = true;
         }
         bool redraw = need_render;
-        if (hud_mode.load()) {
+        const bool menu = open.load();
+        if (menu && hud_mode.load()) {
             hud->tick();
             redraw |= hud->take_redraw();
-        } else {
+        } else if (menu) {
             ui->tick();
             redraw |= ui->take_redraw();
         }
@@ -284,6 +352,7 @@ struct Overlay::Impl {
             front.h = soft->height();
             front.x = vis_x;
             front.y = vis_y;
+            front.menu = menu;
             ++front.seq;
         }
         ++prof_renders;
@@ -352,6 +421,7 @@ struct Overlay::Impl {
                     dream::host::host_controls().reload_bindings();
             });
         };
+        host.type_text = [this](int kind) { type_text(kind); };
         ui = std::make_unique<MenuUi>(cfg, Mode::InGame, host);
         if (!context || !ui->load(context, &err)) {
             std::fprintf(stderr, "overlay: %s\n", err.c_str());
@@ -364,7 +434,73 @@ struct Overlay::Impl {
             std::fprintf(stderr, "overlay: %s\n", err.c_str());
             hud.reset();
         }
+        if (!notices.load(context))
+            std::fprintf(stderr, "overlay: cannot build the notices page\n");
         return true;
+    }
+
+    void show_ui(bool on) {
+        if (ui_shown == on || !ui)
+            return;
+        ui_shown = on;
+        ui->set_visible(on);
+        need_render = true;
+    }
+
+    // The menu opened (1 a name, 2 a password) or closed (0) a text field.
+    void type_text(int kind) {
+        typing->on = kind != 0;
+        SDL_RunOnMainThread(
+            [](void* data) {
+                const auto kind = reinterpret_cast<std::intptr_t>(data);
+                SDL_Window* w = game_window();
+                if (!w)
+                    return;
+                if (!kind) {
+                    SDL_StopTextInput(w);
+                    return;
+                }
+                const SDL_PropertiesID p = SDL_CreateProperties();
+                SDL_SetNumberProperty(p, SDL_PROP_TEXTINPUT_TYPE_NUMBER,
+                                      kind == 2 ? SDL_TEXTINPUT_TYPE_TEXT_PASSWORD_HIDDEN : SDL_TEXTINPUT_TYPE_TEXT_USERNAME);
+                SDL_SetNumberProperty(p, SDL_PROP_TEXTINPUT_CAPITALIZATION_NUMBER, SDL_CAPITALIZE_NONE);
+                SDL_SetBooleanProperty(p, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, false);
+                SDL_SetBooleanProperty(p, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, false);
+                SDL_StartTextInputWithProperties(w, p);
+                SDL_DestroyProperties(p);
+            },
+            reinterpret_cast<void*>(static_cast<std::intptr_t>(kind)), false);
+    }
+
+    void type_keys() {
+        std::deque<Typing::Key> keys;
+        {
+            std::lock_guard<std::mutex> lock(typing->m);
+            keys.swap(typing->keys);
+        }
+        for (const auto& k : keys) {
+            if (k.ev.type == SDL_EVENT_KEY_DOWN && k.ev.key.key == SDLK_V &&
+                (k.ev.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI))) {
+                // The clipboard belongs to the main thread; what it holds comes back as typed text.
+                auto* t = new std::shared_ptr<Typing>(typing);
+                if (!SDL_RunOnMainThread(
+                        [](void* data) {
+                            std::unique_ptr<std::shared_ptr<Typing>> t(static_cast<std::shared_ptr<Typing>*>(data));
+                            char* s = SDL_GetClipboardText();
+                            Typing::Key k;
+                            k.ev.type = SDL_EVENT_TEXT_INPUT;
+                            k.text = s ? s : "";
+                            SDL_free(s);
+                            std::lock_guard<std::mutex> lock((*t)->m);
+                            (*t)->keys.push_back(std::move(k));
+                        },
+                        t, false))
+                    delete t;
+                continue;
+            }
+            ui->typed(k.ev, k.text);
+            need_render = true;
+        }
     }
 
     // The HUD editor (F1 outlines, F2 the list): the menu's page hidden, the editor's shown, over
@@ -377,7 +513,7 @@ struct Overlay::Impl {
         }
         open = true;
         hud_mode = true;
-        ui->set_visible(false);
+        show_ui(false);
         hud->show(list);
         need_render = true;
         laid_out = DrawMode{};
@@ -396,6 +532,7 @@ struct Overlay::Impl {
         }
         need_render = true;
         laid_out = DrawMode{};
+        show_ui(true);
         ui->refresh_pads();
         ui->open_panel();  // the last tab used
         std::printf("overlay: open\n");
@@ -404,8 +541,6 @@ struct Overlay::Impl {
     void close() {
         if (hud_mode.exchange(false) && hud) {
             hud->hide();
-            if (ui)
-                ui->set_visible(true);
         }
         if (!open.exchange(false))
             return;
@@ -518,6 +653,15 @@ struct Overlay::Impl {
             const auto c = rest.find(':');
             if (c != std::string::npos && showing && hud_mode.load() && hud)
                 hud->choose(rest.substr(0, c), rest.substr(c + 1));
+            return;
+        }
+        if (k.rfind("type:", 0) == 0) {  // text typed into the open field
+            static std::string text;
+            text = k.substr(5);
+            SDL_Event t{};
+            t.type = SDL_EVENT_TEXT_INPUT;
+            t.text.text = text.c_str();
+            SDL_PushEvent(&t);
             return;
         }
         // click:<id>, or drag:<id>:<dx>:<dy> -- press near the element's top-left corner and
@@ -688,6 +832,10 @@ struct Overlay::Impl {
             cv.notify_one();
             return true;
         }
+        // Typed into a text field, which has it already.
+        if ((ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_TEXT_INPUT) && ev.common.timestamp &&
+            ev.common.timestamp <= typing->last.load())
+            return true;
         const bool used = consumed_while_open(ev);
         if (used || ev.type == SDL_EVENT_GAMEPAD_ADDED || ev.type == SDL_EVENT_GAMEPAD_REMOVED) {
             {
@@ -718,6 +866,7 @@ struct Overlay::Impl {
                 shown.x = front.x;
                 shown.y = front.y;
                 shown.seq = front.seq;
+                shown.menu = front.menu;
                 got = true;
             }
         }
@@ -729,7 +878,7 @@ struct Overlay::Impl {
     const std::uint32_t* render_window(unsigned vw, unsigned vh, bool& changed) {
         changed = false;
         run_guest_actions();
-        if (!open.load() || vw == 0 || vh == 0)
+        if ((!open.load() && !noticing.load()) || vw == 0 || vh == 0)
             return nullptr;
         {
             std::lock_guard<std::mutex> lock(q);
@@ -740,16 +889,18 @@ struct Overlay::Impl {
         changed = take_image(mode);
         if (shown.mode != mode || shown.px.size() != static_cast<std::size_t>(vw) * vh)
             return nullptr;  // not drawn at this size yet (a resize): nothing this frame
+        if (shown.menu && !open.load())
+            return nullptr;  // the menu has just closed: its last picture goes with it
         return shown.px.data();
     }
 
     void draw(std::uint32_t* px, unsigned w, unsigned h, unsigned vw, unsigned vh) {
         run_guest_actions();
-        if (!open.load() || !px || w == 0 || h == 0)
+        if ((!open.load() && !noticing.load()) || !px || w == 0 || h == 0)
             return;
         const DrawMode mode{w, h, vw, vh, true};
         take_image(mode);
-        if (shown.mode != mode || shown.px.empty())
+        if (shown.mode != mode || shown.px.empty() || (shown.menu && !open.load()))
             return;
         composite(px, w, h, shown.px.data(), shown.w, shown.h, shown.x, shown.y);
         std::string shot;
@@ -767,6 +918,22 @@ struct Overlay::Impl {
             else
                 std::fprintf(stderr, "overlay: cannot write %s\n", shot.c_str());
         }
+    }
+
+    void notice(const Notice& n) {
+        {
+            std::lock_guard<std::mutex> lock(q);
+            incoming.push_back(n);
+            noticing = true;
+        }
+        cv.notify_one();
+    }
+
+    int notices_up() {
+        if (open.load() || !noticing.load())
+            return 0;
+        std::lock_guard<std::mutex> lock(q);
+        return shot_pending ? 2 : 1;
     }
 
     void on_vblank(std::uint64_t frame) {
@@ -788,6 +955,8 @@ bool Overlay::on_event(const void* sdl_event) {
         return false;
     return impl_->on_event(*static_cast<const SDL_Event*>(sdl_event));
 }
+void Overlay::notice(const Notice& n) { impl_->notice(n); }
+int Overlay::notices_up() const { return impl_->notices_up(); }
 bool Overlay::is_open() const { return impl_->open.load(); }
 void Overlay::draw(std::uint32_t* rgba, unsigned w, unsigned h, unsigned view_w, unsigned view_h) {
     impl_->draw(rgba, w, h, view_w, view_h);

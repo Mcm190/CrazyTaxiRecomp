@@ -234,3 +234,10 @@ into the texture, and its 2D pieces were moved like a HUD. Crazy Taxi's credits 
 one, so every step moved the last picture again: copies of everything, side by side. `Live::texture_off` is now always 4:3, and
 these frames go to `Extension::on_texture_frame` instead of `on_frame`. The frontend undoes the widened projection there
 (`hud::unwiden_texture`), about the middle of the texture, and leaves the 2D pieces alone.
+
+## Notices over the running game (Crazy Taxi, 2026-12-31)
+
+`engine/runtime/include/dream/runtime/host_ext.h`, `engine/runtime/boot/boot_main.cpp`: `Extension::overlay_notice()` says
+that there is something to show that takes no input and stops nothing. The picture comes from `overlay_image()` like an open
+overlay's and is drawn on the GPU, also on the in-between frames of interpolation; the game keeps the keyboard and the
+controllers. The frontend uses it for `show_notice()` (`dreamcomp/achievements.h`, `src/frontend/notices.cpp`).
